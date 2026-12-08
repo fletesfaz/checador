@@ -119,7 +119,7 @@ details.emp summary{cursor:pointer;font-weight:700}
   <div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:28px">Por autorizar</h2><span class="note" id="aNom"></span></div><div class="aviso" id="aAviso" hidden></div><div id="aPend"></div></div>
   <div class="card"><h2 style="font-size:28px">Alertas</h2><p class="note">De seguridad: otro teléfono, teléfono compartido, viaje imposible, GPS impreciso, intentos fallidos de PIN o bloqueo general. Preventivas (en amarillo): cerca o arriba del tope semanal, jornada larga, poco descanso entre jornadas, siete días sin descanso, horas extra fuera de ley (art. 66 LFT) o triples, sin salida, retardos o faltas frecuentes y faltas en lunes. Las nocturnas se revisan con la sincronización de las 23:30.</p><div id="aAlert"></div></div>
   <div class="card">
-    <div class="row" style="justify-content:space-between;align-items:flex-end"><h2 style="font-size:28px" id="wTit">Semana</h2><div style="width:200px"><label for="wLun">Semana del</label><input type="date" id="wLun"></div></div>
+    <div class="row" style="justify-content:space-between;align-items:flex-end"><h2 style="font-size:28px" id="wTit">Semana</h2><div style="width:200px"><label for="wLun">Semana (sáb a vie) del</label><input type="date" id="wLun"></div></div>
     <p class="note">HE1 = horas extra autorizadas hasta 9 por semana (dobles); HE2 = las que pasan de 9 (triples). FINJ = día sin checada que no es su descanso, ni permiso, ni vacaciones. Vac. = días de vacaciones (vienen de Nóminas). Dom. = domingos trabajados (prima dominical). RET = entrada después de la tolerancia. "Fuera" = checadas fuera de geocerca.</p>
     <div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th class="n">Horas</th><th class="n">HE1</th><th class="n">HE2</th><th class="n">FINJ</th><th class="n">RET</th><th class="n">Fuera</th><th class="n">Vac.</th><th class="n">Dom.</th><th>Confirmó</th></tr></thead><tbody id="wBody"></tbody></table></div>
     <div class="row" style="margin-top:14px"><button class="ok" id="bCsv">Descargar CSV para CONTPAQi</button><button id="bCopy">Copiar</button><span class="note" id="wMsg"></span></div>
@@ -305,7 +305,7 @@ const kDe = d => d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDa
 function periodo(p) {
   const h = new Date(); h.setHours(12, 0, 0, 0);
   let a, b;
-  if (p === "sem" || p === "semAnt") { a = new Date(h); a.setDate(h.getDate() - ((h.getDay() + 6) % 7) - (p === "semAnt" ? 7 : 0)); b = new Date(a); b.setDate(a.getDate() + 6); }
+  if (p === "sem" || p === "semAnt") { a = new Date(h); a.setDate(h.getDate() - ((h.getDay() + 1) % 7) - (p === "semAnt" ? 7 : 0)); /* semana de sábado a viernes */ b = new Date(a); b.setDate(a.getDate() + 6); }
   else { const m = h.getMonth() - (p === "mesAnt" ? 1 : 0); a = new Date(h.getFullYear(), m, 1, 12); b = new Date(h.getFullYear(), m + 1, 0, 12); }
   if (b > h) b = h;
   $("rDesde").value = kDe(a); $("rHasta").value = kDe(b);
