@@ -122,7 +122,7 @@ details.emp summary{cursor:pointer;font-weight:700}
     <div class="row" style="justify-content:space-between;align-items:flex-end"><h2 style="font-size:28px" id="wTit">Semana</h2><div style="width:200px"><label for="wLun">Semana (sáb a vie) del</label><input type="date" id="wLun"></div></div>
     <p class="note">HE1 = horas extra autorizadas hasta 9 por semana (dobles); HE2 = las que pasan de 9 (triples). FINJ = día sin checada que no es su descanso, ni permiso, ni vacaciones. Vac. = días de vacaciones (vienen de Nóminas). Dom. = domingos trabajados (prima dominical). RET = entrada después de la tolerancia. "Fuera" = checadas fuera de geocerca.</p>
     <div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th class="n">Horas</th><th class="n">HE1</th><th class="n">HE2</th><th class="n">FINJ</th><th class="n">RET</th><th class="n">Fuera</th><th class="n">Vac.</th><th class="n">Dom.</th><th>Confirmó</th></tr></thead><tbody id="wBody"></tbody></table></div>
-    <div class="row" style="margin-top:14px"><button class="ok" id="bCsv">Descargar CSV para CONTPAQi</button><button id="bCopy">Copiar</button><span class="note" id="wMsg"></span></div>
+    <div class="row" style="margin-top:14px"><button class="ok" id="bCsv">Descargar CSV para CONTPAQi</button><button id="bXlsW">Excel (.xlsx)</button><button id="bCopy">Copiar</button><span class="note" id="wMsg"></span></div>
   </div>
   <div class="card" id="rCard">
     <h2 style="font-size:28px" class="noprint">Reporte de asistencia</h2>
@@ -145,7 +145,7 @@ details.emp summary{cursor:pointer;font-weight:700}
     </div>
     <div id="rOut" hidden>
       <div class="plogo"><img class="logo" alt="Fletes Faz"></div>
-      <div class="row noprint" style="margin-top:16px"><button id="rCsvR">CSV resumen</button><button id="rCsvD">CSV detalle por día</button><button id="rPrint">Imprimir / PDF</button></div>
+      <div class="row noprint" style="margin-top:16px"><button class="ok" id="rXls">Excel (.xlsx)</button><button id="rCsvR">CSV resumen</button><button id="rCsvD">CSV detalle por día</button><button id="rPrint">Imprimir / PDF</button></div>
       <h3 style="font-size:20px;margin-top:16px" id="rTit"></h3>
       <p class="note" id="rSub"></p>
       <div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th>Depto</th><th class="n">Días</th><th class="n">Horas</th><th class="n">Retardos</th><th class="n">Faltas</th><th class="n">Permisos</th><th class="n">Vacaciones</th><th class="n">Sin salida</th><th class="n">Fuera</th><th class="n">Domingos</th><th class="n">Desc. trab.</th><th class="n">HE aut.</th></tr></thead><tbody id="rRes"></tbody></table></div>
@@ -166,7 +166,7 @@ document.querySelectorAll("img.logo").forEach(i => i.src = LOGO);
 const vistas = ["vLogin","vEmp","vAdminLogin","vAdmin"];
 const ver = v => { vistas.forEach(x => $(x).hidden = x !== v); $("bSalir").hidden = v === "vLogin"; };
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }, del(k){ try { localStorage.removeItem(k); } catch(e){} } };
-let ses = null, admin = null, csv = "";
+let ses = null, admin = null, csv = "", semanaJ = null;
 let DEV = store.get("ff_dev");
 if (!DEV) { DEV = (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("")); store.set("ff_dev", DEV); }
 const yo = () => ({ codigo: ses.codigo, pin: ses.pin, dev: DEV, disp: navigator.userAgent });
@@ -286,7 +286,7 @@ async function semana() {
     const j = await api("semana", { pin: admin.pin, lunes: $("wLun").value || "" });
     $("wLun").value = j.lunes; $("wTit").textContent = "Semana del " + j.lunes;
     $("wBody").innerHTML = j.filas.map(r => `<tr><td>${esc(r.codigo)}</td><td>${esc(r.nombre)}</td><td class="n" style="${r.horas > j.tope ? "color:var(--red);font-weight:700" : ""}">${r.horas.toFixed(1)}</td><td class="n">${r.he1 || ""}</td><td class="n">${r.he2 || ""}</td><td class="n">${r.faltas || ""}</td><td class="n">${r.ret || ""}</td><td class="n">${r.fuera || ""}</td><td class="n">${r.vacaciones || ""}</td><td class="n">${r.domingos || ""}</td><td>${r.confirmo ? "Sí" : "—"}</td></tr>`).join("");
-    csv = j.csv;
+    csv = j.csv; semanaJ = j;
   } catch (e) { alertar(e.message); }
 }
 $("wLun").onchange = semana;
@@ -362,6 +362,45 @@ $("rCsvR").onclick = () => bajar("asistencia_resumen_" + rep.desde + "_" + rep.h
 $("rCsvD").onclick = () => bajar("asistencia_detalle_" + rep.desde + "_" + rep.hasta + ".csv",
   [["Codigo","Nombre","Fecha","Dia","Entrada","Salida","Horas","Estado","Zonas","Checadas fuera","Domingo trabajado","Descanso trabajado","HE autorizadas"]]
   .concat(...rep.empleados.map(e => e.dias.map(d => [e.codigo, e.nombre, fd(d.dia), d.dow, d.entrada, d.salida, d.horas ? h1(d.horas) : "", d.estado, d.zonas, d.fuera, d.domingo ? "SI" : "", d.descansoTrab ? "SI" : "", d.he]))));
+/* v11: descarga en Excel (.xlsx), que el celular abre sin convertir */
+const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js";
+function cargarXLSX() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = XLSX_URL; s.onload = res; s.onerror = () => rej(new Error("No se pudo preparar el Excel. Revisa tu conexión e intenta de nuevo.")); document.head.appendChild(s); });
+}
+function hojaXLSX(filas) {
+  const ws = XLSX.utils.aoa_to_sheet(filas);
+  const n = filas[0].length;
+  for (let c = 0; c < n; c++) { const cel = ws[XLSX.utils.encode_cell({ r: 0, c })]; if (cel) cel.s = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "0B6B3A" } }, alignment: { vertical: "center", wrapText: true } }; }
+  ws["!cols"] = Array.from({ length: n }, (_, c) => ({ wch: Math.min(40, Math.max(6, ...filas.map(f => String(f[c] ?? "").length + 2))) }));
+  ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: filas.length - 1, c: n - 1 } }) };
+  return ws;
+}
+async function bajarXLSX(nombre, hojas, msgId) {
+  try {
+    $(msgId).textContent = "Preparando Excel…";
+    await cargarXLSX();
+    const wb = XLSX.utils.book_new();
+    hojas.forEach(([titulo, filas]) => XLSX.utils.book_append_sheet(wb, hojaXLSX(filas), titulo));
+    XLSX.writeFile(wb, nombre);
+    $(msgId).textContent = "";
+  } catch (e) { $(msgId).textContent = e.message; }
+}
+const num1 = n => Math.round(n * 10) / 10;
+$("rXls").onclick = () => {
+  if (!rep) return;
+  const res = [["Código","Nombre","Depto","Descanso","Días trabajados","Horas","Retardos","Faltas","Permisos","Vacaciones","Sin salida","Checadas fuera","Checadas en ruta","Domingos trabajados","Descansos trabajados","HE autorizadas"]]
+    .concat(rep.empleados.map(e => [e.codigo, e.nombre, e.depto, e.descanso, e.tot.trabajados, num1(e.tot.horas), e.tot.ret, e.tot.faltas, e.tot.permisos, e.tot.vacaciones, e.tot.incompletos, e.tot.fuera, e.tot.ruta, e.tot.domingos, e.tot.descansoTrab, e.tot.he]));
+  const det = [["Código","Nombre","Fecha","Día","Entrada","Salida","Horas","Estado","Zonas","Checadas fuera","Domingo trabajado","Descanso trabajado","HE autorizadas"]]
+    .concat(...rep.empleados.map(e => e.dias.map(d => [e.codigo, e.nombre, fd(d.dia), d.dow, d.entrada, d.salida, d.horas ? num1(d.horas) : "", d.estado, d.zonas, d.fuera || "", d.domingo ? "SI" : "", d.descansoTrab ? "SI" : "", d.he || ""])));
+  bajarXLSX("asistencia_" + rep.desde + "_" + rep.hasta + ".xlsx", [["Resumen", res], ["Detalle por día", det]], "rMsg");
+};
+$("bXlsW").onclick = () => {
+  if (!semanaJ) return;
+  const f = [["Código","Nombre","Depto","Horas","HE1 (dobles)","HE2 (triples)","Faltas (FINJ)","Retardos","Fuera de geocerca","Vacaciones","Domingos trabajados","Confirmó"]]
+    .concat(semanaJ.filas.map(r => [r.codigo, r.nombre, r.depto, num1(r.horas), r.he1, r.he2, r.faltas, r.ret, r.fuera, r.vacaciones || 0, r.domingos || 0, r.confirmo ? "Sí" : "No"]));
+  bajarXLSX("semana_" + semanaJ.lunes + ".xlsx", [["Semana " + semanaJ.lunes, f]], "wMsg");
+};
 $("rPrint").onclick = () => { document.querySelectorAll("details.emp").forEach(d => d.open = true); window.print(); };
 
 /* sesión recordada */
