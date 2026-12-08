@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b6b3a">
+<title>Checador Fletes Faz</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* Checador Fletes Faz · app real. Se sirve desde Apps Script (doGet) y llama a api() con google.script.run. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c120f);--ink:light-dark(#0d1a13,#e9f2ec);--mut:light-dark(#5a6b61,#9db0a4);--line:light-dark(#d9e3dc,#25332b);--g:light-dark(#0b6b3a,#2fbf71);--gd:light-dark(#08502b,#1f8f53);--gl:light-dark(#e6f3eb,#132a1d);--red:#d7262f;--card:light-dark(#f6f9f7,#111a15)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif}
+h1,h2,h3{font-stretch:112%;line-height:1.1;margin:0}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:8px 14px;cursor:pointer}
+button:disabled{opacity:.5}
+select,input,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;width:100%}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+header{background:var(--g);color:#fff}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(4vw,14px)}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding-block:12px}
+header h1{font-size:21px;font-weight:800;display:flex;align-items:center;gap:12px}
+.logo{display:block;height:auto}
+.hlogo{background:#fff;border-radius:10px;padding:4px 8px;line-height:0}.hlogo .logo{height:40px;width:auto}
+.llogo{display:flex;justify-content:center;margin-bottom:10px}.llogo .logo{width:min(260px,80%)}
+.plogo{display:none}
+.aviso{margin-top:10px;padding:12px 14px;border-radius:12px;background:#fff1c9;color:#5c4100;font-weight:600}
+.tag.a{background:#fff1c9;color:#7a5600}
+header button{background:transparent;color:#fff;border-color:#ffffff66}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:18px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 20px}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.clock{font-size:clamp(56px,14vw,92px);font-weight:800;font-stretch:125%;line-height:1;font-variant-numeric:tabular-nums}
+.big{width:100%;min-height:84px;font-size:22px;font-weight:800;border:0;color:#fff;background:var(--g);border-radius:14px;margin-top:14px}
+.big.out{background:var(--ink);color:var(--bg)}
+.ok{background:var(--g);color:#fff;border:0}.no{color:var(--red)}
+label{font-size:14px;color:var(--mut);display:block;margin:10px 0 4px}
+.note{font-size:13px;color:var(--mut)}
+.msg{margin-top:10px;font-weight:600}.msg.err{color:var(--red)}
+.meter{height:16px;border-radius:99px;background:var(--line);position:relative;overflow:hidden;margin:8px 0 4px}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--g)}.meter i.over{background:var(--red)}
+ul.l{list-style:none;margin:10px 0 0;padding:0}
+ul.l li{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:10px;padding:8px 0;border-top:1px dashed var(--line);align-items:baseline}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--gl);color:var(--gd);white-space:nowrap}
+.vacbox{margin-top:14px;padding:16px;border-radius:14px;background:#e3eefc;color:#0c3d7a;font-weight:600}
+.tag.v{background:#e3eefc;color:#0c3d7a}
+.tag.r{background:#fde3e4;color:#a1141b}.tag.p{background:#fff1c9;color:#7a5600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.req{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;padding:14px 0;border-top:1px solid var(--line)}
+@media(max-width:600px){.req{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.elist{max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px;padding:4px 10px;background:var(--bg)}
+.elist label{display:flex;gap:10px;align-items:center;margin:0;padding:6px 0;border-bottom:1px dashed var(--line);color:var(--ink);font-size:15px}
+.elist input{width:auto;min-height:0}
+details.emp{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+details.emp summary{cursor:pointer;font-weight:700}
+@media print{
+  .plogo{display:block;margin-bottom:8px}.plogo .logo{width:220px}
+  header,.noprint,#vAdmin>.card:not(#rCard){display:none!important}
+  body{font-size:11px}.card{border:0;padding:0;margin:0}
+  details.emp{break-inside:avoid-page}
+  th,td{padding:3px 6px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1><span class="hlogo"><img class="logo" alt="Fletes Faz"></span>Checador</h1><div class="row"><button id="bAdmin">Autorizar</button><button id="bSalir" hidden>Salir</button></div></div></header>
+<main class="wrap" style="padding-bottom:48px">
+
+<section id="vLogin" class="card" style="max-width:420px">
+  <div class="llogo"><img class="logo" alt="Fletes Faz S.A. de C.V."></div>
+  <h2 style="font-size:26px">Entrar</h2>
+  <label for="lCod">Número de empleado</label><input id="lCod" inputmode="numeric" autocomplete="username" placeholder="Ej. 443">
+  <label for="lPin">PIN</label><input id="lPin" type="password" inputmode="numeric" autocomplete="current-password">
+  <button class="big" id="bEntrar">Entrar</button>
+  <div class="msg" id="lMsg"></div>
+  <p class="note">Tus checadas quedan registradas con la hora del servidor y la ubicación de tu teléfono, conforme al art. 132 fr. XXXIV de la Ley Federal del Trabajo.</p>
+</section>
+
+<section id="vEmp" hidden><div class="grid2">
+  <div class="card">
+    <div class="note" id="eNom"></div>
+    <div class="note" id="eFecha" style="margin-top:8px"></div>
+    <div class="clock" id="eReloj">--:--</div>
+    <div class="vacbox" id="eVac" hidden></div>
+    <button class="big" id="bChecar">Checar entrada</button>
+    <div class="msg" id="eMsg"></div>
+    <div class="aviso" id="eAviso" hidden></div>
+    <p class="note">Al checar, el teléfono pide permiso de ubicación. Sin ubicación no se registra.</p>
+  </div>
+  <div class="card">
+    <h3 style="font-size:20px">Mi semana</h3>
+    <div class="meter"><i id="eBar"></i></div>
+    <div class="row" style="justify-content:space-between;font-size:14px"><span id="eHoras"></span><span class="note" id="eTope"></span></div>
+    <ul class="l" id="eLista"></ul>
+    <h3 style="font-size:17px;margin-top:20px">Pedir autorización</h3>
+    <label for="sTipo">Tipo</label><select id="sTipo"><option>Horas extra</option><option>Corrección de checada</option><option>Permiso con goce</option><option>Permiso sin goce</option></select>
+    <div class="row"><div style="flex:1 1 140px"><label for="sDia">Día</label><input type="date" id="sDia"></div><div style="flex:1 1 90px"><label for="sHoras">Horas</label><input type="number" id="sHoras" min="0" step="0.5" value="0"></div></div>
+    <label for="sMot">Motivo</label><textarea id="sMot" rows="2"></textarea>
+    <button id="bSol" style="width:100%;margin-top:10px">Enviar solicitud</button>
+    <button id="bConf" style="width:100%;margin-top:10px">Confirmo que mis registros de esta semana son correctos</button>
+    <div class="msg" id="sMsg"></div>
+  </div>
+</div></section>
+
+<section id="vAdminLogin" class="card" style="max-width:420px" hidden>
+  <h2 style="font-size:26px">Autorizar</h2>
+  <label for="aPin">PIN de autorización</label><input id="aPin" type="password" inputmode="numeric">
+  <button class="big" id="bAEntrar">Entrar</button><div class="msg" id="aMsg"></div>
+</section>
+
+<section id="vAdmin" hidden>
+  <div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:28px">Por autorizar</h2><span class="note" id="aNom"></span></div><div class="aviso" id="aAviso" hidden></div><div id="aPend"></div></div>
+  <div class="card"><h2 style="font-size:28px">Alertas</h2><p class="note">De seguridad: otro teléfono, teléfono compartido, viaje imposible, GPS impreciso, intentos fallidos de PIN o bloqueo general. Preventivas (en amarillo): cerca o arriba del tope semanal, jornada larga, poco descanso entre jornadas, siete días sin descanso, horas extra fuera de ley (art. 66 LFT) o triples, sin salida, retardos o faltas frecuentes y faltas en lunes. Las nocturnas se revisan con la sincronización de las 23:30.</p><div id="aAlert"></div></div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:flex-end"><h2 style="font-size:28px" id="wTit">Semana</h2><div style="width:200px"><label for="wLun">Semana del</label><input type="date" id="wLun"></div></div>
+    <p class="note">HE1 = horas extra autorizadas hasta 9 por semana (dobles); HE2 = las que pasan de 9 (triples). FINJ = día sin checada que no es su descanso, ni permiso, ni vacaciones. Vac. = días de vacaciones (vienen de Nóminas). Dom. = domingos trabajados (prima dominical). RET = entrada después de la tolerancia. "Fuera" = checadas fuera de geocerca.</p>
+    <div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th class="n">Horas</th><th class="n">HE1</th><th class="n">HE2</th><th class="n">FINJ</th><th class="n">RET</th><th class="n">Fuera</th><th class="n">Vac.</th><th class="n">Dom.</th><th>Confirmó</th></tr></thead><tbody id="wBody"></tbody></table></div>
+    <div class="row" style="margin-top:14px"><button class="ok" id="bCsv">Descargar CSV para CONTPAQi</button><button id="bCopy">Copiar</button><span class="note" id="wMsg"></span></div>
+  </div>
+  <div class="card" id="rCard">
+    <h2 style="font-size:28px" class="noprint">Reporte de asistencia</h2>
+    <div class="noprint">
+      <p class="note">Elige el periodo y los empleados. Calcula por día: entrada, salida, horas, retardos, faltas, permisos, vacaciones, domingos trabajados y checadas fuera de geocerca. El día de descanso de cada quien se toma de la columna "descanso" de Empleados. Máximo 93 días.</p>
+      <div class="row" style="align-items:flex-end">
+        <div style="flex:1 1 150px"><label for="rDesde">Desde</label><input type="date" id="rDesde"></div>
+        <div style="flex:1 1 150px"><label for="rHasta">Hasta</label><input type="date" id="rHasta"></div>
+      </div>
+      <div class="row" style="margin-top:8px"><button data-per="sem">Esta semana</button><button data-per="semAnt">Semana pasada</button><button data-per="mes">Este mes</button><button data-per="mesAnt">Mes pasado</button></div>
+      <div class="row" style="align-items:flex-end;margin-top:6px">
+        <div style="flex:1 1 170px"><label for="rDepto">Departamento</label><select id="rDepto"><option value="">Todos</option></select></div>
+        <div style="flex:2 1 200px"><label for="rBusca">Buscar</label><input id="rBusca" placeholder="Nombre o número"></div>
+      </div>
+      <div class="row" style="margin-top:8px"><button id="rTodos">Marcar los visibles</button><button id="rNing">Quitar todos</button>
+        <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="rBajas" style="width:auto;min-height:0"> Mostrar bajas</label>
+        <span class="note" id="rCuenta"></span></div>
+      <div id="rLista" class="elist"></div>
+      <div class="row" style="margin-top:12px"><button class="ok" id="rGen">Generar reporte</button><span class="note" id="rMsg"></span></div>
+    </div>
+    <div id="rOut" hidden>
+      <div class="plogo"><img class="logo" alt="Fletes Faz"></div>
+      <div class="row noprint" style="margin-top:16px"><button id="rCsvR">CSV resumen</button><button id="rCsvD">CSV detalle por día</button><button id="rPrint">Imprimir / PDF</button></div>
+      <h3 style="font-size:20px;margin-top:16px" id="rTit"></h3>
+      <p class="note" id="rSub"></p>
+      <div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th>Depto</th><th class="n">Días</th><th class="n">Horas</th><th class="n">Retardos</th><th class="n">Faltas</th><th class="n">Permisos</th><th class="n">Vacaciones</th><th class="n">Sin salida</th><th class="n">Fuera</th><th class="n">Domingos</th><th class="n">Desc. trab.</th><th class="n">HE aut.</th></tr></thead><tbody id="rRes"></tbody></table></div>
+      <div id="rDet"></div>
+    </div>
+  </div>
+  <div class="card"><h2 style="font-size:28px">Teléfonos</h2><p class="note">Cada trabajador queda ligado al primer teléfono desde el que entra. Si cambia o pierde el celular, libéralo aquí y que vuelva a entrar desde el nuevo.</p>
+    <div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th>Teléfono</th><th></th></tr></thead><tbody id="aTel"></tbody></table></div></div>
+</section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LOGO = "data:image/png;base64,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";
+document.querySelectorAll("img.logo").forEach(i => i.src = LOGO);
+const vistas = ["vLogin","vEmp","vAdminLogin","vAdmin"];
+const ver = v => { vistas.forEach(x => $(x).hidden = x !== v); $("bSalir").hidden = v === "vLogin"; };
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }, del(k){ try { localStorage.removeItem(k); } catch(e){} } };
+let ses = null, admin = null, csv = "";
+let DEV = store.get("ff_dev");
+if (!DEV) { DEV = (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("")); store.set("ff_dev", DEV); }
+const yo = () => ({ codigo: ses.codigo, pin: ses.pin, dev: DEV, disp: navigator.userAgent });
+
+// v8: la misma página funciona dentro de Google (google.script.run) y fuera, en GitHub Pages (fetch sin cuentas de Google).
+const API_URL = "https://script.google.com/macros/s/AKfycbwokRd--Lk3hGTmQfJ7GnYfywOOxzXZsbCEnTWIg5vxX8ACODCGtzwNM5tava9_PUfrbA/exec";
+const SIN_RED = "Sin conexión con el servidor. Revisa tu señal e intenta de nuevo.";
+function api(accion, datos) {
+  const body = JSON.stringify(Object.assign({ accion }, datos));
+  const fin = (t, res, rej) => { let j; try { j = JSON.parse(t); } catch (e) { return rej(new Error(SIN_RED)); } j.ok ? res(j) : rej(new Error(j.error || "Error")); };
+  if (window.google && google.script && google.script.run) {
+    return new Promise((res, rej) => google.script.run
+      .withSuccessHandler(t => fin(t, res, rej))
+      .withFailureHandler(() => rej(new Error(SIN_RED)))
+      .api(body));
+  }
+  return fetch(API_URL, { method: "POST", body, credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" } })
+    .then(r => r.text(), () => { throw new Error(SIN_RED); })
+    .then(t => new Promise((res, rej) => fin(t, res, rej)));
+}
+const msg = (id, t, err) => { $(id).textContent = t; $(id).className = "msg" + (err ? " err" : ""); };
+const pad = n => String(n).padStart(2, "0");
+const hoyK = () => { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); };
+
+/* reloj */
+const tick = () => { const d = new Date(); $("eReloj").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes()); $("eFecha").textContent = d.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" }); };
+tick(); setInterval(tick, 10000);
+
+/* trabajador */
+async function entrar(cod, pin) {
+  msg("lMsg", "Entrando…");
+  try {
+    const j = await api("entrar", { codigo: cod, pin, dev: DEV, disp: navigator.userAgent });
+    ses = { codigo: cod, pin, emp: j.empleado };
+    store.set("ff_ses", JSON.stringify({ codigo: cod, pin }));
+    $("eNom").textContent = j.empleado.codigo + " · " + j.empleado.nombre;
+    pintar(j.semana); ver("vEmp"); msg("lMsg", "");
+  } catch (e) { msg("lMsg", e.message, true); store.del("ff_ses"); ver("vLogin"); }
+}
+function pintar(s) {
+  $("eBar").style.width = Math.min(s.horas / s.tope * 100, 100) + "%";
+  $("eBar").classList.toggle("over", s.horas > s.tope);
+  $("eHoras").textContent = s.horas.toFixed(1) + " h esta semana";
+  $("eTope").textContent = "Tope: " + s.tope + " h";
+  const hoy = s.checadas.filter(c => c.dia === hoyK());
+  const sale = hoy.length && hoy[hoy.length-1].tipo === "Entrada";
+  $("bChecar").textContent = sale ? "Checar salida" : "Checar entrada";
+  $("bChecar").classList.toggle("out", !!sale);
+  $("eLista").innerHTML = s.checadas.slice(-8).reverse().map(c => `<li><b>${esc(c.hora)}</b><span>${esc(c.tipo)} · ${esc(c.dia.slice(5))} · ${esc(c.zona)}</span><span class="tag ${c.dentro === "NO" ? "r" : ""}">${c.dentro === "NO" ? "Fuera" : "OK"}</span></li>`).join("")
+    + s.solicitudes.map(q => `<li><b>${esc(String(q.dia).slice(5))}</b><span>${esc(q.tipo)}${q.horas ? " · " + esc(q.horas) + " h" : ""}</span><span class="tag ${q.estado === "pendiente" ? "p" : q.estado === "rechazada" ? "r" : ""}">${esc(q.estado)}</span></li>`).join("")
+    || `<li><span></span><span class="note">Sin checadas esta semana.</span><span></span></li>`;
+  const fdc = k => k.slice(8, 10) + "/" + k.slice(5, 7) + "/" + k.slice(0, 4);
+  $("eVac").hidden = !s.vacacion && !s.proximas;
+  $("eVac").textContent = s.vacacion ? "Estás de vacaciones del " + fdc(s.vacacion.desde) + " al " + fdc(s.vacacion.hasta) + ". No necesitas checar. ¡Disfrútalas!"
+    : s.proximas ? "Tus próximas vacaciones: del " + fdc(s.proximas.desde) + " al " + fdc(s.proximas.hasta) + "." : "";
+  $("bChecar").disabled = !!s.vacacion; if (ses) ses.vac = !!s.vacacion;
+  if (s.vacacion) $("bChecar").textContent = "De vacaciones";
+  $("bConf").textContent = s.confirmo ? "Semana confirmada ✓" : "Confirmo que mis registros de esta semana son correctos";
+}
+$("bEntrar").onclick = () => entrar($("lCod").value.trim(), $("lPin").value.trim());
+$("lPin").onkeydown = e => { if (e.key === "Enter") $("bEntrar").click(); };
+$("bChecar").onclick = () => {
+  const b = $("bChecar"); b.disabled = true; msg("eMsg", "Obteniendo ubicación…");
+  if (!navigator.geolocation) { msg("eMsg", "Este teléfono no da ubicación.", true); b.disabled = false; return; }
+  navigator.geolocation.getCurrentPosition(async p => {
+    try {
+      msg("eMsg", "Registrando…");
+      const j = await api("checar", { ...yo(), lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy });
+      msg("eMsg", j.tipo + " registrada a las " + j.hora + " · " + j.zona, j.dentro === "NO");
+      $("eAviso").hidden = !j.aviso; $("eAviso").textContent = j.aviso || "";
+      pintar(j.semana);
+    } catch (e) { msg("eMsg", e.message, true); }
+    b.disabled = !!(ses && ses.vac);
+  }, err => { msg("eMsg", "Activa la ubicación del teléfono y vuelve a intentar (" + err.message + ").", true); b.disabled = false; },
+  { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+};
+$("sDia").value = hoyK();
+$("bSol").onclick = async () => {
+  try { const j = await api("solicitar", { ...yo(), tipo: $("sTipo").value, dia: $("sDia").value, horas: Number($("sHoras").value) || 0, motivo: $("sMot").value });
+    msg("sMsg", "Solicitud enviada. Te avisan cuando la autoricen."); $("sMot").value = ""; pintar(j.semana);
+  } catch (e) { msg("sMsg", e.message, true); }
+};
+$("bConf").onclick = async () => {
+  try { const j = await api("confirmar", yo()); msg("sMsg", "Gracias, quedó registrada tu confirmación."); pintar(j.semana); }
+  catch (e) { msg("sMsg", e.message, true); }
+};
+
+/* autorizar */
+$("bAdmin").onclick = () => { ver(admin ? "vAdmin" : "vAdminLogin"); };
+$("bSalir").onclick = () => { ses = null; admin = null; store.del("ff_ses"); $("lPin").value = ""; $("aPin").value = ""; ver("vLogin"); };
+$("bAEntrar").onclick = async () => {
+  try { const j = await api("adminEntrar", { pin: $("aPin").value.trim() }); admin = { pin: $("aPin").value.trim(), nombre: j.nombre };
+    $("aNom").textContent = "Autoriza: " + j.nombre; panel(j); ver("vAdmin"); semana(); }
+  catch (e) { msg("aMsg", e.message, true); }
+};
+function panel(j) {
+  pendientes(j.pendientes);
+  if (j.empleados) cargarEmpleados(j.empleados);
+  const seg = ["Otro teléfono","Teléfono compartido","Viaje imposible","GPS impreciso","Intentos fallidos","Bloqueo general"];
+  $("aAlert").innerHTML = j.alertas.length ? j.alertas.map(a => `<div class="req"><div><span class="tag ${seg.includes(a.tipo) ? "r" : "a"}">${seg.includes(a.tipo) ? "Seguridad" : "Preventiva"}</span> <b>${esc(a.tipo)}</b> · ${esc(a.codigo)} ${esc(a.nombre)}<div class="note">${esc(a.fecha)} · ${esc(a.detalle)}</div></div>
+    <div class="row"><button data-rev="${esc(a.id)}">Revisada</button></div></div>`).join("") : `<p class="note">Sin alertas.</p>`;
+  $("aTel").innerHTML = j.telefonos.map(t => `<tr><td>${esc(t.codigo)}</td><td>${esc(t.nombre)}</td><td>${t.ligado ? "Ligado desde " + esc(t.desde) : "Aún no entra"}</td><td>${t.ligado ? `<button data-lib="${esc(t.codigo)}">Liberar</button>` : ""}</td></tr>`).join("");
+}
+function pendientes(p) {
+  $("aPend").innerHTML = p.length ? p.map(q => `<div class="req"><div><b>${esc(q.codigo)} · ${esc(q.nombre)}</b><div>${esc(q.tipo)} · ${esc(q.dia)}${q.horas ? " · " + esc(q.horas) + " h" : ""}</div><div class="note">${esc(q.motivo)}</div></div>
+    <div class="row"><button class="ok" data-e="aprobada" data-id="${esc(q.id)}">Autorizar</button><button class="no" data-e="rechazada" data-id="${esc(q.id)}">Rechazar</button></div></div>`).join("") : `<p class="note">No hay solicitudes pendientes.</p>`;
+}
+$("aPend").onclick = async ev => {
+  const b = ev.target.closest("button[data-id]"); if (!b) return; b.disabled = true;
+  try { const j = await api("resolver", { pin: admin.pin, id: b.dataset.id, estado: b.dataset.e }); panel(j); semana();
+    $("aAviso").hidden = !j.aviso; $("aAviso").textContent = j.aviso ? j.aviso + " Quedó registrado en Alertas." : ""; }
+  catch (e) { alertar(e.message); b.disabled = false; }
+};
+const alertar = t => { $("wMsg").textContent = t; };
+async function semana() {
+  try {
+    const j = await api("semana", { pin: admin.pin, lunes: $("wLun").value || "" });
+    $("wLun").value = j.lunes; $("wTit").textContent = "Semana del " + j.lunes;
+    $("wBody").innerHTML = j.filas.map(r => `<tr><td>${esc(r.codigo)}</td><td>${esc(r.nombre)}</td><td class="n" style="${r.horas > j.tope ? "color:var(--red);font-weight:700" : ""}">${r.horas.toFixed(1)}</td><td class="n">${r.he1 || ""}</td><td class="n">${r.he2 || ""}</td><td class="n">${r.faltas || ""}</td><td class="n">${r.ret || ""}</td><td class="n">${r.fuera || ""}</td><td class="n">${r.vacaciones || ""}</td><td class="n">${r.domingos || ""}</td><td>${r.confirmo ? "Sí" : "—"}</td></tr>`).join("");
+    csv = j.csv;
+  } catch (e) { alertar(e.message); }
+}
+$("wLun").onchange = semana;
+$("vAdmin").addEventListener("click", async ev => {
+  const r = ev.target.closest("button[data-rev],button[data-lib]"); if (!r) return; r.disabled = true;
+  try { const j = r.dataset.rev ? await api("revisar", { pin: admin.pin, id: r.dataset.rev }) : await api("liberar", { pin: admin.pin, codigo: r.dataset.lib }); panel(j); }
+  catch (e) { alertar(e.message); r.disabled = false; }
+});
+$("bCsv").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" })); a.download = "incidencias_" + $("wLun").value + ".csv"; a.click(); };
+$("bCopy").onclick = async () => { try { await navigator.clipboard.writeText(csv); alertar("Copiado."); } catch (e) { alertar("No se pudo copiar."); } };
+
+/* reporte de asistencia (v5) */
+let emps = [], rep = null;
+const sel = new Set();
+const kDe = d => d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+function periodo(p) {
+  const h = new Date(); h.setHours(12, 0, 0, 0);
+  let a, b;
+  if (p === "sem" || p === "semAnt") { a = new Date(h); a.setDate(h.getDate() - ((h.getDay() + 6) % 7) - (p === "semAnt" ? 7 : 0)); b = new Date(a); b.setDate(a.getDate() + 6); }
+  else { const m = h.getMonth() - (p === "mesAnt" ? 1 : 0); a = new Date(h.getFullYear(), m, 1, 12); b = new Date(h.getFullYear(), m + 1, 0, 12); }
+  if (b > h) b = h;
+  $("rDesde").value = kDe(a); $("rHasta").value = kDe(b);
+}
+function cargarEmpleados(lista) {
+  emps = lista || [];
+  const deptos = Array.from(new Set(emps.map(e => e.depto).filter(Boolean))).sort();
+  const actual = $("rDepto").value;
+  $("rDepto").innerHTML = `<option value="">Todos</option>` + deptos.map(d => `<option>${esc(d)}</option>`).join("");
+  $("rDepto").value = deptos.includes(actual) ? actual : "";
+  pintarLista();
+}
+function visibles() {
+  const q = $("rBusca").value.trim().toLowerCase(), d = $("rDepto").value, bajas = $("rBajas").checked;
+  return emps.filter(e => (bajas || e.activo) && (!d || e.depto === d) && (!q || e.codigo.includes(q) || String(e.nombre).toLowerCase().includes(q)));
+}
+function pintarLista() {
+  const v = visibles();
+  $("rLista").innerHTML = v.map(e => `<label><input type="checkbox" data-c="${esc(e.codigo)}" ${sel.has(e.codigo) ? "checked" : ""}><b>${esc(e.codigo)}</b> ${esc(e.nombre)} <span class="note">· ${esc(e.depto)}${e.activo ? "" : " · baja"}</span></label>`).join("") || `<p class="note">Nadie coincide.</p>`;
+  $("rCuenta").textContent = sel.size + " seleccionado" + (sel.size === 1 ? "" : "s");
+}
+$("rLista").onchange = ev => { const c = ev.target.dataset.c; if (!c) return; ev.target.checked ? sel.add(c) : sel.delete(c); pintarLista(); };
+$("rDepto").onchange = pintarLista; $("rBusca").oninput = pintarLista; $("rBajas").onchange = pintarLista;
+$("rTodos").onclick = () => { visibles().forEach(e => sel.add(e.codigo)); pintarLista(); };
+$("rNing").onclick = () => { sel.clear(); pintarLista(); };
+$("rCard").addEventListener("click", ev => { const b = ev.target.closest("button[data-per]"); if (b) periodo(b.dataset.per); });
+periodo("sem");
+
+const h1 = n => (Math.round(n * 10) / 10).toFixed(1);
+const fd = k => k.slice(8, 10) + "/" + k.slice(5, 7) + "/" + k.slice(0, 4);
+$("rGen").onclick = async () => {
+  const b = $("rGen"); b.disabled = true; $("rMsg").textContent = "Calculando…";
+  try {
+    rep = await api("reporte", { pin: admin.pin, desde: $("rDesde").value, hasta: $("rHasta").value, codigos: Array.from(sel) });
+    pintarReporte(); $("rMsg").textContent = "";
+  } catch (e) { $("rMsg").textContent = e.message; }
+  b.disabled = false;
+};
+function pintarReporte() {
+  $("rTit").textContent = "Asistencia del " + fd(rep.desde) + " al " + fd(rep.hasta);
+  $("rSub").textContent = "Fletes Faz · " + rep.empleados.length + " empleados · generado " + rep.generado + " por " + admin.nombre + " · tolerancia " + rep.tolerancia + " min";
+  $("rRes").innerHTML = rep.empleados.map(e => { const t = e.tot; return `<tr><td>${esc(e.codigo)}</td><td>${esc(e.nombre)}${e.activo ? "" : " (baja)"}</td><td>${esc(e.depto)}</td><td class="n">${t.trabajados}</td><td class="n">${h1(t.horas)}</td><td class="n">${t.ret || ""}</td><td class="n" style="${t.faltas ? "color:var(--red);font-weight:700" : ""}">${t.faltas || ""}</td><td class="n">${t.permisos || ""}</td><td class="n">${t.vacaciones || ""}</td><td class="n">${t.incompletos || ""}</td><td class="n">${t.fuera || ""}</td><td class="n">${t.domingos || ""}</td><td class="n" style="${t.descansoTrab ? "color:#7a5600;font-weight:700" : ""}">${t.descansoTrab || ""}</td><td class="n">${t.he || ""}</td></tr>`; }).join("");
+  $("rDet").innerHTML = rep.empleados.map(e => `<details class="emp"><summary>${esc(e.codigo)} · ${esc(e.nombre)} <span class="note">(entrada ${esc(e.horaEntrada)} · descanso ${esc(e.descanso)})</span></summary>
+    <div class="scroll"><table><thead><tr><th>Fecha</th><th>Día</th><th>Entrada</th><th>Salida</th><th class="n">Horas</th><th>Estado</th><th>Zona</th><th class="n">HE aut.</th></tr></thead><tbody>
+    ${e.dias.map(d => `<tr><td>${fd(d.dia)}</td><td>${esc(d.dow)}</td><td>${esc(d.entrada)}</td><td>${esc(d.salida)}</td><td class="n">${d.horas ? h1(d.horas) : ""}</td><td><span class="tag ${d.estado === "Falta" || d.estado === "Sin salida" ? "r" : d.estado.indexOf("Vacaciones") === 0 ? "v" : d.estado === "Retardo" || d.fuera || d.descansoTrab ? "p" : ""}">${esc(d.estado)}${d.fuera ? " · fuera" : ""}${d.domingo ? " · domingo" : ""}${d.descansoTrab && d.estado.indexOf("sin descanso") < 0 ? " · en su descanso" : ""}</span></td><td>${esc(d.zonas)}</td><td class="n">${d.he || ""}</td></tr>`).join("")}
+    </tbody></table></div></details>`).join("");
+  $("rOut").hidden = false;
+}
+const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+const bajar = (nombre, filas) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + filas.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv" })); a.download = nombre; a.click(); };
+$("rCsvR").onclick = () => bajar("asistencia_resumen_" + rep.desde + "_" + rep.hasta + ".csv",
+  [["Codigo","Nombre","Depto","Descanso","Dias trabajados","Horas","Retardos","Faltas","Permisos","Vacaciones","Sin salida","Checadas fuera","Checadas en ruta","Domingos trabajados","Descansos trabajados","HE autorizadas"]]
+  .concat(rep.empleados.map(e => [e.codigo, e.nombre, e.depto, e.descanso, e.tot.trabajados, h1(e.tot.horas), e.tot.ret, e.tot.faltas, e.tot.permisos, e.tot.vacaciones, e.tot.incompletos, e.tot.fuera, e.tot.ruta, e.tot.domingos, e.tot.descansoTrab, e.tot.he])));
+$("rCsvD").onclick = () => bajar("asistencia_detalle_" + rep.desde + "_" + rep.hasta + ".csv",
+  [["Codigo","Nombre","Fecha","Dia","Entrada","Salida","Horas","Estado","Zonas","Checadas fuera","Domingo trabajado","Descanso trabajado","HE autorizadas"]]
+  .concat(...rep.empleados.map(e => e.dias.map(d => [e.codigo, e.nombre, fd(d.dia), d.dow, d.entrada, d.salida, d.horas ? h1(d.horas) : "", d.estado, d.zonas, d.fuera, d.domingo ? "SI" : "", d.descansoTrab ? "SI" : "", d.he]))));
+$("rPrint").onclick = () => { document.querySelectorAll("details.emp").forEach(d => d.open = true); window.print(); };
+
+/* sesión recordada */
+const g = store.get("ff_ses");
+if (g) { try { const s = JSON.parse(g); entrar(s.codigo, s.pin); } catch (e) { ver("vLogin"); } } else ver("vLogin");
+}
+</script>
+</body>
+</html>
