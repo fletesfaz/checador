@@ -362,45 +362,108 @@ $("rCsvR").onclick = () => bajar("asistencia_resumen_" + rep.desde + "_" + rep.h
 $("rCsvD").onclick = () => bajar("asistencia_detalle_" + rep.desde + "_" + rep.hasta + ".csv",
   [["Codigo","Nombre","Fecha","Dia","Entrada","Salida","Horas","Estado","Zonas","Checadas fuera","Domingo trabajado","Descanso trabajado","HE autorizadas"]]
   .concat(...rep.empleados.map(e => e.dias.map(d => [e.codigo, e.nombre, fd(d.dia), d.dow, d.entrada, d.salida, d.horas ? h1(d.horas) : "", d.estado, d.zonas, d.fuera, d.domingo ? "SI" : "", d.descansoTrab ? "SI" : "", d.he]))));
-/* v11: descarga en Excel (.xlsx), que el celular abre sin convertir */
-const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js";
-function cargarXLSX() {
-  if (window.XLSX) return Promise.resolve();
-  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = XLSX_URL; s.onload = res; s.onerror = () => rej(new Error("No se pudo preparar el Excel. Revisa tu conexión e intenta de nuevo.")); document.head.appendChild(s); });
+/* v12: Excel con logo, encabezado de registro electrónico y colores de Fletes Faz */
+const EXCEL_URL = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
+function cargarExcel() {
+  if (window.ExcelJS) return Promise.resolve();
+  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = EXCEL_URL; s.onload = res; s.onerror = () => rej(new Error("No se pudo preparar el Excel. Revisa tu conexión e intenta de nuevo.")); document.head.appendChild(s); });
 }
-function hojaXLSX(filas) {
-  const ws = XLSX.utils.aoa_to_sheet(filas);
-  const n = filas[0].length;
-  for (let c = 0; c < n; c++) { const cel = ws[XLSX.utils.encode_cell({ r: 0, c })]; if (cel) cel.s = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "0B6B3A" } }, alignment: { vertical: "center", wrapText: true } }; }
-  ws["!cols"] = Array.from({ length: n }, (_, c) => ({ wch: Math.min(40, Math.max(6, ...filas.map(f => String(f[c] ?? "").length + 2))) }));
-  ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: filas.length - 1, c: n - 1 } }) };
+const FF = { verde: "FF12692E", oscuro: "FF0B4D22", claro: "FFE8F3EC", rojo: "FFE30613", gris: "FF5A6B61", linea: "FFCFDDD3", tinta: "FF1E3123" };
+const DIAS_L = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const fLarga = k => DIAS_L[new Date(k + "T12:00:00").getDay()] + " " + k.slice(8, 10) + "/" + k.slice(5, 7) + "/" + k.slice(0, 4);
+const masDias = (k, n) => { const d = new Date(k + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const COLOR_ESTADO = [[/^Falta/, "FFFDE3E4", "FFA1141B"], [/^(Retardo|Sin salida)/, "FFFFF1C9", "FF7A5600"], [/^Vacaciones/, "FFE3EEFC", "FF0C3D7A"], [/^(Descanso|Sin registro|Sin checar)/, "FFF1F1F1", "FF5A6B61"]];
+/* m = { hoja, subtitulo, periodo, generado, cols:[{h, w, t:'txt'|'num'|'dec'|'estado'}], filas, totales, grupo (índice de columna para alternar color), firmas } */
+function hojaFletes(wb, logoId, m) {
+  const ws = wb.addWorksheet(m.hoja, { views: [{ state: "frozen", ySplit: 7, showGridLines: false }] });
+  const n = m.cols.length, ult = ws.getColumn(n).letter;
+  m.cols.forEach((c, i) => { ws.getColumn(i + 1).width = c.w; });
+  ws.addImage(logoId, { tl: { col: 0.15, row: 0.2 }, ext: { width: 168, height: 63 }, editAs: "absolute" });
+  const linea = (r, txt, font, h) => { ws.mergeCells("C" + r + ":" + ult + r); const c = ws.getCell("C" + r); c.value = txt; c.font = Object.assign({ name: "Calibri" }, font); c.alignment = { vertical: "middle" }; ws.getRow(r).height = h; };
+  linea(1, "REGISTRO ELECTRÓNICO DE ASISTENCIA", { size: 16, bold: true, color: { argb: FF.verde } }, 26);
+  linea(2, "Fletes Faz · " + m.subtitulo, { size: 12, bold: true, color: { argb: FF.tinta } }, 19);
+  linea(3, m.periodo, { size: 11, color: { argb: FF.tinta } }, 17);
+  linea(4, m.generado, { size: 9, italic: true, color: { argb: FF.gris } }, 15);
+  ws.getRow(5).height = 5; ws.getRow(6).height = 6;
+  for (let i = 1; i <= n; i++) { ws.getCell(5, i).fill = { type: "pattern", pattern: "solid", fgColor: { argb: FF.verde } }; }
+  ws.getCell(5, n).fill = { type: "pattern", pattern: "solid", fgColor: { argb: FF.rojo } };
+  const enc = ws.getRow(7); enc.height = 32;
+  m.cols.forEach((c, i) => { const x = enc.getCell(i + 1); x.value = c.h; x.font = { name: "Calibri", bold: true, color: { argb: "FFFFFFFF" }, size: 10 }; x.fill = { type: "pattern", pattern: "solid", fgColor: { argb: FF.verde } }; x.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; x.border = { left: { style: "thin", color: { argb: "FFFFFFFF" } }, right: { style: "thin", color: { argb: "FFFFFFFF" } } }; });
+  let r = 8, zebra = false, antes = null;
+  const borde = { top: { style: "thin", color: { argb: FF.linea } }, bottom: { style: "thin", color: { argb: FF.linea } }, left: { style: "thin", color: { argb: FF.linea } }, right: { style: "thin", color: { argb: FF.linea } } };
+  m.filas.forEach((f, k) => {
+    if (m.grupo != null) { if (f[m.grupo] !== antes) { zebra = !zebra; antes = f[m.grupo]; } } else zebra = k % 2 === 1;
+    const row = ws.getRow(r++); row.height = 17;
+    m.cols.forEach((c, i) => {
+      const x = row.getCell(i + 1), v = f[i];
+      x.value = (c.t === "num" || c.t === "dec") ? (v === "" || v == null ? null : Number(v)) : (v == null ? "" : v);
+      x.border = borde; x.font = { name: "Calibri", size: 10, color: { argb: FF.tinta } };
+      x.alignment = { vertical: "middle", horizontal: (c.t === "txt" || c.t === "estado") ? "left" : "center" };
+      if (c.t === "num") x.numFmt = '0;-0;""';
+      if (c.t === "dec") x.numFmt = '0.0;-0.0;""';
+      if (zebra) x.fill = { type: "pattern", pattern: "solid", fgColor: { argb: FF.claro } };
+      if (c.t === "estado") { const e = COLOR_ESTADO.find(p => p[0].test(String(v))); if (e) { x.fill = { type: "pattern", pattern: "solid", fgColor: { argb: e[1] } }; x.font = { name: "Calibri", size: 10, bold: true, color: { argb: e[2] } }; } }
+    });
+  });
+  const finDatos = r - 1;
+  if (m.filas.length) ws.autoFilter = { from: { row: 7, column: 1 }, to: { row: finDatos, column: n } };
+  if (m.totales && m.filas.length) {
+    const t = ws.getRow(r++); t.height = 20;
+    m.cols.forEach((c, i) => {
+      const x = t.getCell(i + 1), L = ws.getColumn(i + 1).letter;
+      if (i === 1) x.value = "Totales (" + m.filas.length + ")";
+      else if (c.t === "num" || c.t === "dec") { x.value = { formula: "SUBTOTAL(9," + L + "8:" + L + finDatos + ")" }; x.numFmt = c.t === "dec" ? '0.0;-0.0;""' : '0;-0;""'; }
+      x.font = { name: "Calibri", bold: true, color: { argb: "FFFFFFFF" }, size: 10 }; x.fill = { type: "pattern", pattern: "solid", fgColor: { argb: FF.oscuro } };
+      x.alignment = { vertical: "middle", horizontal: i === 1 ? "left" : "center" };
+    });
+  }
+  r++;
+  const nota = ws.getCell("A" + r); ws.mergeCells("A" + r + ":" + ult + r);
+  nota.value = "Documento generado por el Checador Fletes Faz (registro electrónico de jornada). Cada checada guarda fecha, hora y ubicación del celular del trabajador." + (m.extra ? " " + m.extra : "");
+  nota.font = { name: "Calibri", size: 8, italic: true, color: { argb: FF.gris } }; nota.alignment = { wrapText: true, vertical: "top" }; ws.getRow(r).height = 24;
+  if (m.firmas) {
+    r += 3; const mitad = Math.max(3, Math.floor(n / 2));
+    [["A", ws.getColumn(Math.max(2, mitad - 1)).letter, "Elaboró"], [ws.getColumn(mitad + 1).letter, ult, "Autorizó"]].forEach(([a, b, txt]) => {
+      ws.mergeCells(a + r + ":" + b + r); const c = ws.getCell(a + r); c.value = txt; c.alignment = { horizontal: "center" }; c.font = { name: "Calibri", size: 10, color: { argb: FF.tinta } };
+      c.border = { top: { style: "thin", color: { argb: FF.tinta } } };
+    });
+  }
+  ws.pageSetup = { paperSize: 1, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, printTitlesRow: "7:7", margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.6, header: 0.2, footer: 0.3 } };
+  ws.headerFooter = { oddFooter: "&8Fletes Faz · Registro electrónico de asistencia&R&8Página &P de &N" };
   return ws;
 }
-async function bajarXLSX(nombre, hojas, msgId) {
+async function bajarExcel(nombre, hojas, msgId) {
   try {
     $(msgId).textContent = "Preparando Excel…";
-    await cargarXLSX();
-    const wb = XLSX.utils.book_new();
-    hojas.forEach(([titulo, filas]) => XLSX.utils.book_append_sheet(wb, hojaXLSX(filas), titulo));
-    XLSX.writeFile(wb, nombre);
+    await cargarExcel();
+    const wb = new ExcelJS.Workbook(); wb.creator = "Checador Fletes Faz"; wb.title = "Registro electrónico de asistencia"; wb.created = new Date();
+    const logoId = wb.addImage({ base64: LOGO, extension: "png" });
+    hojas.forEach(h => hojaFletes(wb, logoId, h));
+    const buf = await wb.xlsx.writeBuffer();
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
     $(msgId).textContent = "";
   } catch (e) { $(msgId).textContent = e.message; }
 }
 const num1 = n => Math.round(n * 10) / 10;
-$("rXls").onclick = () => {
-  if (!rep) return;
-  const res = [["Código","Nombre","Depto","Descanso","Días trabajados","Horas","Retardos","Faltas","Permisos","Vacaciones","Sin salida","Checadas fuera","Checadas en ruta","Domingos trabajados","Descansos trabajados","HE autorizadas"]]
-    .concat(rep.empleados.map(e => [e.codigo, e.nombre, e.depto, e.descanso, e.tot.trabajados, num1(e.tot.horas), e.tot.ret, e.tot.faltas, e.tot.permisos, e.tot.vacaciones, e.tot.incompletos, e.tot.fuera, e.tot.ruta, e.tot.domingos, e.tot.descansoTrab, e.tot.he]));
-  const det = [["Código","Nombre","Fecha","Día","Entrada","Salida","Horas","Estado","Zonas","Checadas fuera","Domingo trabajado","Descanso trabajado","HE autorizadas"]]
-    .concat(...rep.empleados.map(e => e.dias.map(d => [e.codigo, e.nombre, fd(d.dia), d.dow, d.entrada, d.salida, d.horas ? num1(d.horas) : "", d.estado, d.zonas, d.fuera || "", d.domingo ? "SI" : "", d.descansoTrab ? "SI" : "", d.he || ""])));
-  bajarXLSX("asistencia_" + rep.desde + "_" + rep.hasta + ".xlsx", [["Resumen", res], ["Detalle por día", det]], "rMsg");
-};
-$("bXlsW").onclick = () => {
-  if (!semanaJ) return;
-  const f = [["Código","Nombre","Depto","Horas","HE1 (dobles)","HE2 (triples)","Faltas (FINJ)","Retardos","Fuera de geocerca","Vacaciones","Domingos trabajados","Confirmó"]]
-    .concat(semanaJ.filas.map(r => [r.codigo, r.nombre, r.depto, num1(r.horas), r.he1, r.he2, r.faltas, r.ret, r.fuera, r.vacaciones || 0, r.domingos || 0, r.confirmo ? "Sí" : "No"]));
-  bajarXLSX("semana_" + semanaJ.lunes + ".xlsx", [["Semana " + semanaJ.lunes, f]], "wMsg");
-};
+const tx = (h, w) => ({ h, w, t: "txt" }), nu = (h, w) => ({ h, w: w || 10, t: "num" }), de = (h, w) => ({ h, w: w || 9, t: "dec" });
+function excelReporte(rep, quien) {
+  const per = "Periodo: del " + fLarga(rep.desde) + " al " + fLarga(rep.hasta), gen = "Generado " + rep.generado + " por " + quien + " · " + rep.empleados.length + " empleados · tolerancia de entrada " + rep.tolerancia + " min";
+  return [{ hoja: "Resumen", subtitulo: "Reporte de asistencia · resumen por empleado", periodo: per, generado: gen, totales: true, firmas: true,
+    cols: [tx("Código", 9), tx("Nombre", 32), tx("Depto", 14), tx("Descanso", 10), nu("Días trabajados"), de("Horas"), nu("Retardos"), nu("Faltas"), nu("Permisos"), nu("Vacaciones"), nu("Sin salida"), nu("Checadas fuera"), nu("Checadas en ruta"), nu("Domingos trabajados"), nu("Descansos trabajados"), nu("HE autorizadas", 12)],
+    filas: rep.empleados.map(e => [e.codigo, e.nombre + (e.activo === false ? " (baja)" : ""), e.depto, e.descanso, e.tot.trabajados, num1(e.tot.horas), e.tot.ret, e.tot.faltas, e.tot.permisos, e.tot.vacaciones, e.tot.incompletos, e.tot.fuera, e.tot.ruta, e.tot.domingos, e.tot.descansoTrab, e.tot.he]) },
+  { hoja: "Detalle por día", subtitulo: "Reporte de asistencia · detalle día por día", periodo: per, generado: gen, grupo: 0,
+    cols: [tx("Código", 9), tx("Nombre", 30), tx("Fecha", 11), tx("Día", 6), tx("Entrada", 9), tx("Salida", 9), de("Horas", 8), { h: "Estado", w: 26, t: "estado" }, tx("Zonas", 22), nu("Checadas fuera", 9), tx("Domingo trabajado", 10), tx("Descanso trabajado", 10), nu("HE autorizadas", 12)],
+    filas: [].concat(...rep.empleados.map(e => e.dias.map(d => [e.codigo, e.nombre, fd(d.dia), d.dow, d.entrada, d.salida, d.horas ? num1(d.horas) : "", d.estado, d.zonas, d.fuera || "", d.domingo ? "SÍ" : "", d.descansoTrab ? "SÍ" : "", d.he || ""]))) }];
+}
+function excelSemana(s, quien) {
+  return [{ hoja: "Semana " + fd(s.lunes).replace(/\//g, "-"), subtitulo: "Resumen semanal para nómina", totales: true, firmas: true,
+    periodo: "Semana de nómina: del " + fLarga(s.lunes) + " al " + fLarga(masDias(s.lunes, 6)),
+    generado: "Generado " + new Date().toLocaleString("es-MX") + (quien ? " por " + quien : "") + " · tope semanal " + (s.tope || 46) + " h · HE1 = dobles, HE2 = triples",
+    cols: [tx("Código", 9), tx("Nombre", 32), tx("Depto", 14), de("Horas"), de("HE1 (dobles)"), de("HE2 (triples)"), nu("Faltas (FINJ)"), nu("Retardos"), nu("Fuera de geocerca", 11), nu("Vacaciones"), nu("Domingos trabajados"), tx("Confirmó", 10)],
+    filas: s.filas.map(r => [r.codigo, r.nombre, r.depto, num1(r.horas), r.he1, r.he2, r.faltas, r.ret, r.fuera, r.vacaciones || 0, r.domingos || 0, r.confirmo ? "Sí" : "No"]) }];
+}
+$("rXls").onclick = () => { if (rep) bajarExcel("asistencia_" + rep.desde + "_" + rep.hasta + ".xlsx", excelReporte(rep, admin ? admin.nombre : ""), "rMsg"); };
+$("bXlsW").onclick = () => { if (semanaJ) bajarExcel("semana_" + semanaJ.lunes + ".xlsx", excelSemana(semanaJ, admin ? admin.nombre : ""), "wMsg"); };
 $("rPrint").onclick = () => { document.querySelectorAll("details.emp").forEach(d => d.open = true); window.print(); };
 
 /* sesión recordada */
