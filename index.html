@@ -127,7 +127,7 @@ details.emp summary{cursor:pointer;font-weight:700}
 
 <section id="vAdmin" hidden>
   <div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:28px">Por autorizar</h2><span class="note" id="aNom"></span></div><div class="aviso" id="aAviso" hidden></div><div id="aPend"></div></div>
-  <div class="card"><h2 style="font-size:28px">Alertas</h2><p class="note">De seguridad: otro teléfono, teléfono compartido, viaje imposible, GPS impreciso, intentos fallidos de PIN o bloqueo general. Preventivas (en amarillo): cerca o arriba del tope semanal, jornada larga, poco descanso entre jornadas, siete días sin descanso, horas extra fuera de ley (art. 66 LFT), triples o sin revisar, sin salida, retardos o faltas frecuentes y faltas en lunes. Las nocturnas se revisan con la sincronización de las 23:30.</p><div id="aAlert"></div></div>
+  <div class="card"><h2 style="font-size:28px">Alertas</h2><p class="note">De seguridad: otro teléfono, teléfono compartido, viaje imposible, GPS impreciso, intentos fallidos de PIN, bloqueo general y registros alterados o sin sello. Preventivas (en amarillo): cerca o arriba del tope semanal, jornada larga, poco descanso entre jornadas, siete días sin descanso, horas extra fuera de ley (art. 66 LFT), triples o sin revisar, sin salida, retardos o faltas frecuentes y faltas en lunes. Las nocturnas se revisan con la sincronización de las 23:30.</p><div id="aAlert"></div></div>
   <div class="card">
     <div class="row" style="justify-content:space-between;align-items:flex-end"><h2 style="font-size:28px" id="wTit">Semana</h2><div style="width:200px"><label for="wLun">Semana (sáb a vie) del</label><input type="date" id="wLun"></div></div>
     <p class="note"><span id="wDob">HE1 = horas extra autorizadas dobles; HE2 = triples.</span> Por revisar = horas trabajadas arriba del tope sin autorización; no van en el CSV hasta que las reconozcas. Las horas ya van sin la comida. Arriba de 8 h = aviso de horas que pasaron de 8 en algún día; por sí solas no cuentan como extra si la semana no pasa del tope. FINJ = día sin checada que no es su descanso, permiso, vacaciones, incapacidad ni festivo. Fest. = festivos trabajados. Vac. = días de vacaciones (vienen de Nóminas). Dom. = domingos trabajados (prima dominical). RET = entrada después de la tolerancia. "Fuera" = checadas fuera de geocerca.</p>
@@ -152,7 +152,7 @@ details.emp summary{cursor:pointer;font-weight:700}
         <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="rBajas" style="width:auto;min-height:0"> Mostrar bajas</label>
         <span class="note" id="rCuenta"></span></div>
       <div id="rLista" class="elist"></div>
-      <div class="row" style="margin-top:12px"><button class="ok" id="rGen">Generar reporte</button><span class="note" id="rMsg"></span></div>
+      <div class="row" style="margin-top:12px"><button class="ok" id="rGen">Generar reporte</button><button id="rExt">Extracción para perito o autoridad</button><span class="note" id="rMsg"></span></div>
     </div>
     <div id="rOut" hidden>
       <div class="plogo"><img class="logo" alt="Fletes Faz"></div>
@@ -163,6 +163,7 @@ details.emp summary{cursor:pointer;font-weight:700}
       <div id="rDet"></div>
     </div>
   </div>
+  <div class="card"><h2 style="font-size:28px">Integridad de los registros</h2><p class="note">Cada checada y cada corrección llevan un sello ligado al anterior. Si alguien cambia, borra o agrega un renglón a mano en la hoja, aquí aparece. Para corregir una checada usa siempre una solicitud de corrección. Para entregar el registro original usa "Extracción para perito o autoridad", con el periodo y los empleados de Reporte de asistencia; el Excel es solo para consulta.</p><div class="row" style="margin-top:10px"><button class="ok" id="iVer">Verificar ahora</button></div><div id="iRes"></div></div>
   <div class="card"><h2 style="font-size:28px">Teléfonos</h2><p class="note">Cada trabajador queda ligado al primer teléfono desde el que entra. Si cambia o pierde el celular, libéralo aquí y que vuelva a entrar desde el nuevo.</p>
     <div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th>Teléfono</th><th></th></tr></thead><tbody id="aTel"></tbody></table></div></div>
 </section>
@@ -292,7 +293,7 @@ $("bAEntrar").onclick = async () => {
 function panel(j) {
   pendientes(j.pendientes);
   if (j.empleados) cargarEmpleados(j.empleados);
-  const seg = ["Otro teléfono","Teléfono compartido","Viaje imposible","GPS impreciso","Intentos fallidos","Bloqueo general"];
+  const seg = ["Otro teléfono","Teléfono compartido","Viaje imposible","GPS impreciso","Intentos fallidos","Bloqueo general","Registro alterado","Registro sin sello"];
   $("aAlert").innerHTML = j.alertas.length ? j.alertas.map(a => `<div class="req"><div><span class="tag ${seg.includes(a.tipo) ? "r" : "a"}">${seg.includes(a.tipo) ? "Seguridad" : "Preventiva"}</span> <b>${esc(a.tipo)}</b> · ${esc(a.codigo)} ${esc(a.nombre)}<div class="note">${esc(a.fecha)} · ${esc(a.detalle)}</div></div>
     <div class="row"><button data-rev="${esc(a.id)}">Revisada</button></div></div>`).join("") : `<p class="note">Sin alertas.</p>`;
   $("aTel").innerHTML = j.telefonos.map(t => `<tr><td>${esc(t.codigo)}</td><td>${esc(t.nombre)}</td><td>${t.ligado ? "Ligado desde " + esc(t.desde) : "Aún no entra"}</td><td>${t.ligado ? `<button data-lib="${esc(t.codigo)}">Liberar</button>` : ""}</td></tr>`).join("");
@@ -396,6 +397,42 @@ $("rGen").onclick = async () => {
     rep = await api("reporte", { pin: admin.pin, desde: $("rDesde").value, hasta: $("rHasta").value, codigos: Array.from(sel) });
     pintarReporte(); $("rMsg").textContent = "";
   } catch (e) { $("rMsg").textContent = e.message; }
+  b.disabled = false;
+};
+/* v14: junta los archivos de la extracción en un .zip (sin compresión, sin librerías) */
+function hacerZip(archivos) {
+  const tabla = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  const crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = tabla[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const num = l => { const o = []; l.forEach(([v, n]) => { for (let i = 0; i < n; i++) o.push((v >>> (8 * i)) & 255); }); return new Uint8Array(o); };
+  const d = new Date(), hora = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, fecha = (d.getFullYear() - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate();
+  const enc = new TextEncoder(), partes = [], dir = [];
+  let pos = 0, tamDir = 0;
+  archivos.forEach(a => {
+    const n = enc.encode(a.nombre), b = enc.encode(a.texto), com = [[20, 2], [0x800, 2], [0, 2], [hora, 2], [fecha, 2], [crc(b), 4], [b.length, 4], [b.length, 4], [n.length, 2], [0, 2]];
+    const cab = num([[0x04034b50, 4], ...com]), ent = num([[0x02014b50, 4], [20, 2], ...com, [0, 2], [0, 2], [0, 2], [0, 4], [pos, 4]]);
+    partes.push(cab, n, b); dir.push(ent, n);
+    pos += cab.length + n.length + b.length; tamDir += ent.length + n.length;
+  });
+  return new Blob([...partes, ...dir, num([[0x06054b50, 4], [0, 2], [0, 2], [archivos.length, 2], [archivos.length, 2], [tamDir, 4], [pos, 4], [0, 2]])], { type: "application/zip" });
+}
+$("rExt").onclick = async () => {
+  const b = $("rExt"); b.disabled = true; $("rMsg").textContent = "Preparando la extracción…";
+  try {
+    const j = await api("extraer", { pin: admin.pin, desde: $("rDesde").value, hasta: $("rHasta").value, codigos: Array.from(sel) });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(hacerZip(j.archivos)); a.download = j.zip; document.body.appendChild(a); a.click(); a.remove();
+    $("rMsg").textContent = "Listo: " + j.checadas + " checadas, " + (j.observaciones ? j.observaciones + " observaciones de integridad (ver LEEME.txt)" : "sin observaciones") + ". Huella de la extracción, también en la Bitácora: " + j.manifiesto.slice(0, 16) + "…";
+  } catch (e) { $("rMsg").textContent = e.message; }
+  b.disabled = false;
+};
+$("iVer").onclick = async () => {
+  const b = $("iVer"); b.disabled = true; $("iRes").innerHTML = `<p class="note">Verificando…</p>`;
+  try {
+    const v = await api("verificar", { pin: admin.pin });
+    $("iRes").innerHTML = `<p><span class="tag ${v.integro ? "" : "r"}">${v.integro ? "Íntegro" : v.problemas.length + (v.problemas.length === 1 ? " observación" : " observaciones")}</span> ${v.total} registros sellados${v.posteriores ? " (" + v.posteriores + " se sellaron después de registrarse)" : ""}.</p>
+      <p class="note">Último sello: ${esc(v.sello.slice(0, 16) || "ninguno")}${v.sello ? "…" : ""} · Último cierre: ${v.cierre ? esc(v.cierre.fecha) + " (correo: " + esc(v.cierre.correo) + ")" : "todavía no hay"}</p>`
+      + v.problemas.slice(0, 50).map(p => `<div class="req"><div><span class="tag r">${esc(p.tipo)}</span> <b>${esc(p.codigo)} ${esc(p.nombre)}</b><div class="note">${esc(p.tabla)} ${esc(p.id)} · ${esc(p.detalle)}</div></div></div>`).join("")
+      + (v.problemas.length > 50 ? `<p class="note">Se muestran las primeras 50.</p>` : "");
+  } catch (e) { $("iRes").innerHTML = `<p class="msg err">${esc(e.message)}</p>`; }
   b.disabled = false;
 };
 function pintarReporte() {
