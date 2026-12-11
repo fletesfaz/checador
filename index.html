@@ -60,6 +60,7 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white
 .elist input{width:auto;min-height:0}
 details.emp{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 details.emp summary{cursor:pointer;font-weight:700}
+[hidden]{display:none!important}
 @media print{
   .plogo{display:block;margin-bottom:8px}.plogo .logo{width:220px}
   header,.noprint,#vAdmin>.card:not(#rCard){display:none!important}
@@ -89,9 +90,12 @@ details.emp summary{cursor:pointer;font-weight:700}
     <div class="note" id="eFecha" style="margin-top:8px"></div>
     <div class="clock" id="eReloj">--:--</div>
     <div class="vacbox" id="eVac" hidden></div>
+    <div class="vacbox" id="eAb" hidden></div>
     <button class="big" id="bChecar">Checar entrada</button>
+    <button id="bChecar2" style="width:100%;margin-top:10px" hidden>Se me olvidó la salida: checar entrada nueva</button>
     <div class="msg" id="eMsg"></div>
     <div class="aviso" id="eAviso" hidden></div>
+    <p class="note" id="eCom" hidden></p>
     <p class="note">Al checar, el teléfono pide permiso de ubicación. Sin ubicación no se registra.</p>
   </div>
   <div class="card">
@@ -101,7 +105,13 @@ details.emp summary{cursor:pointer;font-weight:700}
     <ul class="l" id="eLista"></ul>
     <h3 style="font-size:17px;margin-top:20px">Pedir autorización</h3>
     <label for="sTipo">Tipo</label><select id="sTipo"><option>Horas extra</option><option>Corrección de checada</option><option>Permiso con goce</option><option>Permiso sin goce</option></select>
-    <div class="row"><div style="flex:1 1 140px"><label for="sDia">Día</label><input type="date" id="sDia"></div><div style="flex:1 1 90px"><label for="sHoras">Horas</label><input type="number" id="sHoras" min="0" step="0.5" value="0"></div></div>
+    <div id="sCorr" hidden>
+      <label for="sAcc">¿Qué hay que corregir?</label><select id="sAcc"><option value="AE">Me faltó checar entrada</option><option value="AS">Me faltó checar salida</option><option value="C">Una checada tiene mal la hora o el tipo</option><option value="X">Una checada sobra</option></select>
+      <div id="sChkD" hidden><label for="sChk">¿Cuál checada?</label><select id="sChk"></select></div>
+      <div id="sTcD" hidden><label for="sTc">Debe ser</label><select id="sTc"><option>Entrada</option><option>Salida</option></select></div>
+      <div id="sFhD"><label for="sFh">Fecha y hora correctas</label><input type="datetime-local" id="sFh"></div>
+    </div>
+    <div class="row" id="sNorm"><div style="flex:1 1 140px"><label for="sDia">Día</label><input type="date" id="sDia"></div><div style="flex:1 1 90px" id="sHorasD"><label for="sHoras">Horas</label><input type="number" id="sHoras" min="0" step="0.5" value="0"></div></div>
     <label for="sMot">Motivo</label><textarea id="sMot" rows="2"></textarea>
     <button id="bSol" style="width:100%;margin-top:10px">Enviar solicitud</button>
     <button id="bConf" style="width:100%;margin-top:10px">Confirmo que mis registros de esta semana son correctos</button>
@@ -117,11 +127,12 @@ details.emp summary{cursor:pointer;font-weight:700}
 
 <section id="vAdmin" hidden>
   <div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:28px">Por autorizar</h2><span class="note" id="aNom"></span></div><div class="aviso" id="aAviso" hidden></div><div id="aPend"></div></div>
-  <div class="card"><h2 style="font-size:28px">Alertas</h2><p class="note">De seguridad: otro teléfono, teléfono compartido, viaje imposible, GPS impreciso, intentos fallidos de PIN o bloqueo general. Preventivas (en amarillo): cerca o arriba del tope semanal, jornada larga, poco descanso entre jornadas, siete días sin descanso, horas extra fuera de ley (art. 66 LFT) o triples, sin salida, retardos o faltas frecuentes y faltas en lunes. Las nocturnas se revisan con la sincronización de las 23:30.</p><div id="aAlert"></div></div>
+  <div class="card"><h2 style="font-size:28px">Alertas</h2><p class="note">De seguridad: otro teléfono, teléfono compartido, viaje imposible, GPS impreciso, intentos fallidos de PIN o bloqueo general. Preventivas (en amarillo): cerca o arriba del tope semanal, jornada larga, poco descanso entre jornadas, siete días sin descanso, horas extra fuera de ley (art. 66 LFT), triples o sin revisar, sin salida, retardos o faltas frecuentes y faltas en lunes. Las nocturnas se revisan con la sincronización de las 23:30.</p><div id="aAlert"></div></div>
   <div class="card">
     <div class="row" style="justify-content:space-between;align-items:flex-end"><h2 style="font-size:28px" id="wTit">Semana</h2><div style="width:200px"><label for="wLun">Semana (sáb a vie) del</label><input type="date" id="wLun"></div></div>
-    <p class="note">HE1 = horas extra autorizadas hasta 9 por semana (dobles); HE2 = las que pasan de 9 (triples). FINJ = día sin checada que no es su descanso, ni permiso, ni vacaciones. Vac. = días de vacaciones (vienen de Nóminas). Dom. = domingos trabajados (prima dominical). RET = entrada después de la tolerancia. "Fuera" = checadas fuera de geocerca.</p>
-    <div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th class="n">Horas</th><th class="n">HE1</th><th class="n">HE2</th><th class="n">FINJ</th><th class="n">RET</th><th class="n">Fuera</th><th class="n">Vac.</th><th class="n">Dom.</th><th>Confirmó</th></tr></thead><tbody id="wBody"></tbody></table></div>
+    <p class="note"><span id="wDob">HE1 = horas extra autorizadas dobles; HE2 = triples.</span> Por revisar = horas trabajadas arriba del tope sin autorización; no van en el CSV hasta que las reconozcas. Las horas ya van sin la comida. Arriba de 8 h = aviso de horas que pasaron de 8 en algún día; por sí solas no cuentan como extra si la semana no pasa del tope. FINJ = día sin checada que no es su descanso, permiso, vacaciones, incapacidad ni festivo. Fest. = festivos trabajados. Vac. = días de vacaciones (vienen de Nóminas). Dom. = domingos trabajados (prima dominical). RET = entrada después de la tolerancia. "Fuera" = checadas fuera de geocerca.</p>
+    <div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th class="n">Horas</th><th class="n">HE1</th><th class="n">HE2</th><th class="n">Por revisar</th><th class="n">Arriba de 8 h</th><th class="n">FINJ</th><th class="n">RET</th><th class="n">Fuera</th><th class="n">Vac.</th><th class="n">Incap.</th><th class="n">Fest.</th><th class="n">Dom.</th><th>Confirmó</th></tr></thead><tbody id="wBody"></tbody></table></div>
+    <div id="xCard" hidden style="margin-top:16px"><h3 style="font-size:20px">Horas extra por revisar</h3><p class="note" id="xNota"></p><div id="xRev"></div><div class="msg" id="xMsg"></div></div>
     <div class="row" style="margin-top:14px"><button class="ok" id="bCsv">Descargar CSV para CONTPAQi</button><button id="bXlsW">Excel (.xlsx)</button><button id="bCopy">Copiar</button><span class="note" id="wMsg"></span></div>
   </div>
   <div class="card" id="rCard">
@@ -148,7 +159,7 @@ details.emp summary{cursor:pointer;font-weight:700}
       <div class="row noprint" style="margin-top:16px"><button class="ok" id="rXls">Excel (.xlsx)</button><button id="rCsvR">CSV resumen</button><button id="rCsvD">CSV detalle por día</button><button id="rPrint">Imprimir / PDF</button></div>
       <h3 style="font-size:20px;margin-top:16px" id="rTit"></h3>
       <p class="note" id="rSub"></p>
-      <div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th>Depto</th><th class="n">Días</th><th class="n">Horas</th><th class="n">Retardos</th><th class="n">Faltas</th><th class="n">Permisos</th><th class="n">Vacaciones</th><th class="n">Sin salida</th><th class="n">Fuera</th><th class="n">Domingos</th><th class="n">Desc. trab.</th><th class="n">HE aut.</th></tr></thead><tbody id="rRes"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th>Depto</th><th class="n">Días</th><th class="n">Horas</th><th class="n">Arriba de 8 h</th><th class="n">Retardos</th><th class="n">Faltas</th><th class="n">Permisos</th><th class="n">Vacaciones</th><th class="n">Incap.</th><th class="n">Incompletas</th><th class="n">Fuera</th><th class="n">Domingos</th><th class="n">Festivos</th><th class="n">Desc. trab.</th><th class="n">HE aut.</th></tr></thead><tbody id="rRes"></tbody></table></div>
       <div id="rDet"></div>
     </div>
   </div>
@@ -166,7 +177,7 @@ document.querySelectorAll("img.logo").forEach(i => i.src = LOGO);
 const vistas = ["vLogin","vEmp","vAdminLogin","vAdmin"];
 const ver = v => { vistas.forEach(x => $(x).hidden = x !== v); $("bSalir").hidden = v === "vLogin"; };
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }, del(k){ try { localStorage.removeItem(k); } catch(e){} } };
-let ses = null, admin = null, csv = "", semanaJ = null;
+let recientes = [], ses = null, admin = null, csv = "", semanaJ = null;
 let DEV = store.get("ff_dev");
 if (!DEV) { DEV = (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("")); store.set("ff_dev", DEV); }
 const yo = () => ({ codigo: ses.codigo, pin: ses.pin, dev: DEV, disp: navigator.userAgent });
@@ -209,32 +220,39 @@ async function entrar(cod, pin) {
 function pintar(s) {
   $("eBar").style.width = Math.min(s.horas / s.tope * 100, 100) + "%";
   $("eBar").classList.toggle("over", s.horas > s.tope);
-  $("eHoras").textContent = s.horas.toFixed(1) + " h esta semana";
+  $("eHoras").textContent = s.horas.toFixed(1) + " h esta semana" + (s.comida ? " (sin comida)" : "");
   $("eTope").textContent = "Tope: " + s.tope + " h";
-  const hoy = s.checadas.filter(c => c.dia === hoyK());
-  const sale = hoy.length && hoy[hoy.length-1].tipo === "Entrada";
-  $("bChecar").textContent = sale ? "Checar salida" : "Checar entrada";
-  $("bChecar").classList.toggle("out", !!sale);
-  $("eLista").innerHTML = s.checadas.slice(-8).reverse().map(c => `<li><b>${esc(c.hora)}</b><span>${esc(c.tipo)} · ${esc(c.dia.slice(5))} · ${esc(c.zona)}</span><span class="tag ${c.dentro === "NO" ? "r" : ""}">${c.dentro === "NO" ? "Fuera" : "OK"}</span></li>`).join("")
+  const ab = s.abierta, fcorta = k => k.slice(8, 10) + "/" + k.slice(5, 7) + "/" + k.slice(0, 4);
+  $("bChecar").textContent = ab ? "Checar salida" : "Checar entrada";
+  $("bChecar").classList.toggle("out", !!ab);
+  $("eAb").hidden = !(ab && ab.otroDia);
+  $("eAb").textContent = ab && ab.otroDia ? "Tienes abierta tu entrada del " + fcorta(ab.dia) + " a las " + ab.hora + ". Si apenas vas saliendo, checa salida. Si se te olvidó checar ese día, checa entrada nueva y pide la corrección." : "";
+  $("bChecar2").hidden = !(ab && ab.otroDia) || !!s.vacacion;
+  $("eCom").hidden = !s.comida;
+  $("eCom").textContent = s.comida ? "Comida: si la tomas fuera, checa salida al irte y entrada al regresar. Si no la checas, se descuentan " + s.comida + " min en días de más de 6 horas." : "";
+  recientes = s.recientes || [];
+  $("sChk").innerHTML = recientes.map(c => `<option value="${esc(c.id)}">${esc(c.txt)}</option>`).join("");  $("eLista").innerHTML = s.checadas.slice(-8).reverse().map(c => `<li><b>${esc(c.hora)}</b><span>${esc(c.tipo)} · ${esc(c.dia.slice(5))} · ${esc(c.zona)}</span><span class="tag ${c.dentro === "NO" ? "r" : ""}">${c.dentro === "NO" ? "Fuera" : "OK"}</span></li>`).join("")
     + s.solicitudes.map(q => `<li><b>${esc(String(q.dia).slice(5))}</b><span>${esc(q.tipo)}${q.horas ? " · " + esc(q.horas) + " h" : ""}</span><span class="tag ${q.estado === "pendiente" ? "p" : q.estado === "rechazada" ? "r" : ""}">${esc(q.estado)}</span></li>`).join("")
     || `<li><span></span><span class="note">Sin checadas esta semana.</span><span></span></li>`;
   const fdc = k => k.slice(8, 10) + "/" + k.slice(5, 7) + "/" + k.slice(0, 4);
   $("eVac").hidden = !s.vacacion && !s.proximas;
   $("eVac").textContent = s.vacacion ? "Estás de vacaciones del " + fdc(s.vacacion.desde) + " al " + fdc(s.vacacion.hasta) + ". No necesitas checar. ¡Disfrútalas!"
     : s.proximas ? "Tus próximas vacaciones: del " + fdc(s.proximas.desde) + " al " + fdc(s.proximas.hasta) + "." : "";
-  $("bChecar").disabled = !!s.vacacion; if (ses) ses.vac = !!s.vacacion;
-  if (s.vacacion) $("bChecar").textContent = "De vacaciones";
+  const sinChecar = !!s.vacacion && !ab; $("bChecar").disabled = sinChecar; if (ses) { ses.vac = sinChecar; ses.abierta = !!ab; }
+  if (sinChecar) $("bChecar").textContent = "De vacaciones";
   $("bConf").textContent = s.confirmo ? "Semana confirmada ✓" : "Confirmo que mis registros de esta semana son correctos";
 }
 $("bEntrar").onclick = () => entrar($("lCod").value.trim(), $("lPin").value.trim());
 $("lPin").onkeydown = e => { if (e.key === "Enter") $("bEntrar").click(); };
-$("bChecar").onclick = () => {
-  const b = $("bChecar"); b.disabled = true; msg("eMsg", "Obteniendo ubicación…");
+$("bChecar").onclick = () => marcar(ses.abierta ? "Salida" : "Entrada");
+$("bChecar2").onclick = () => marcar("Entrada");
+const marcar = tipo => {
+  const b = $("bChecar"), b2 = $("bChecar2"); b.disabled = b2.disabled = true; setTimeout(() => { b2.disabled = false; }, 4000); msg("eMsg", "Obteniendo ubicación…");
   if (!navigator.geolocation) { msg("eMsg", "Este teléfono no da ubicación.", true); b.disabled = false; return; }
   navigator.geolocation.getCurrentPosition(async p => {
     try {
       msg("eMsg", "Registrando…");
-      const j = await api("checar", { ...yo(), lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy });
+      const j = await api("checar", { ...yo(), tipo, lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy });
       msg("eMsg", j.tipo + " registrada a las " + j.hora + " · " + j.zona, j.dentro === "NO");
       $("eAviso").hidden = !j.aviso; $("eAviso").textContent = j.aviso || "";
       pintar(j.semana);
@@ -244,8 +262,17 @@ $("bChecar").onclick = () => {
   { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
 };
 $("sDia").value = hoyK();
+/* v13: corrección con la hora exacta */
+const verCorr = () => {
+  const corr = $("sTipo").value === "Corrección de checada", a = $("sAcc").value;
+  $("sCorr").hidden = !corr; $("sNorm").hidden = corr; $("sHorasD").hidden = $("sTipo").value !== "Horas extra";
+  $("sChkD").hidden = a !== "C" && a !== "X"; $("sTcD").hidden = a !== "C"; $("sFhD").hidden = a === "X";
+};
+const ponerFh = () => { const c = recientes.find(x => x.id === $("sChk").value); if (c && $("sAcc").value === "C") { $("sFh").value = c.fh; $("sTc").value = c.tipo; } };
+$("sTipo").onchange = verCorr; $("sAcc").onchange = () => { verCorr(); ponerFh(); }; $("sChk").onchange = ponerFh; verCorr();
+const datosCorr = () => { const a = $("sAcc").value; return { acc: a === "X" ? "Anular" : a === "C" ? "Cambiar" : "Agregar", checadaId: a === "C" || a === "X" ? $("sChk").value : "", checTipo: a === "AE" ? "Entrada" : a === "AS" ? "Salida" : $("sTc").value, checFecha: $("sFh").value }; };
 $("bSol").onclick = async () => {
-  try { const j = await api("solicitar", { ...yo(), tipo: $("sTipo").value, dia: $("sDia").value, horas: Number($("sHoras").value) || 0, motivo: $("sMot").value });
+  try { const j = await api("solicitar", { ...yo(), tipo: $("sTipo").value, dia: $("sDia").value, horas: Number($("sHoras").value) || 0, motivo: $("sMot").value, ...($("sTipo").value === "Corrección de checada" ? datosCorr() : {}) });
     msg("sMsg", "Solicitud enviada. Te avisan cuando la autoricen."); $("sMot").value = ""; pintar(j.semana);
   } catch (e) { msg("sMsg", e.message, true); }
 };
@@ -271,7 +298,7 @@ function panel(j) {
   $("aTel").innerHTML = j.telefonos.map(t => `<tr><td>${esc(t.codigo)}</td><td>${esc(t.nombre)}</td><td>${t.ligado ? "Ligado desde " + esc(t.desde) : "Aún no entra"}</td><td>${t.ligado ? `<button data-lib="${esc(t.codigo)}">Liberar</button>` : ""}</td></tr>`).join("");
 }
 function pendientes(p) {
-  $("aPend").innerHTML = p.length ? p.map(q => `<div class="req"><div><b>${esc(q.codigo)} · ${esc(q.nombre)}</b><div>${esc(q.tipo)} · ${esc(q.dia)}${q.horas ? " · " + esc(q.horas) + " h" : ""}</div><div class="note">${esc(q.motivo)}</div></div>
+  $("aPend").innerHTML = p.length ? p.map(q => `<div class="req"><div><b>${esc(q.codigo)} · ${esc(q.nombre)}</b><div>${esc(q.tipo)} · ${esc(q.dia)}${q.horas ? " · " + esc(q.horas) + " h" : ""}</div>${q.detalle ? `<div><b>${esc(q.detalle)}</b></div>` : ""}<div class="note">${esc(q.motivo)}</div></div>
     <div class="row"><button class="ok" data-e="aprobada" data-id="${esc(q.id)}">Autorizar</button><button class="no" data-e="rechazada" data-id="${esc(q.id)}">Rechazar</button></div></div>`).join("") : `<p class="note">No hay solicitudes pendientes.</p>`;
 }
 $("aPend").onclick = async ev => {
@@ -283,11 +310,38 @@ $("aPend").onclick = async ev => {
 const alertar = t => { $("wMsg").textContent = t; };
 async function semana() {
   try {
-    const j = await api("semana", { pin: admin.pin, lunes: $("wLun").value || "" });
-    $("wLun").value = j.lunes; $("wTit").textContent = "Semana del " + j.lunes;
-    $("wBody").innerHTML = j.filas.map(r => `<tr><td>${esc(r.codigo)}</td><td>${esc(r.nombre)}</td><td class="n" style="${r.horas > j.tope ? "color:var(--red);font-weight:700" : ""}">${r.horas.toFixed(1)}</td><td class="n">${r.he1 || ""}</td><td class="n">${r.he2 || ""}</td><td class="n">${r.faltas || ""}</td><td class="n">${r.ret || ""}</td><td class="n">${r.fuera || ""}</td><td class="n">${r.vacaciones || ""}</td><td class="n">${r.domingos || ""}</td><td>${r.confirmo ? "Sí" : "—"}</td></tr>`).join("");
-    csv = j.csv; semanaJ = j;
+    pintarSemana(await api("semana", { pin: admin.pin, lunes: $("wLun").value || "" }));
   } catch (e) { alertar(e.message); }
+}
+/* v13: revisión de horas extra trabajadas sin autorización */
+function pintarRevision(j) {
+  const l = j.filas.filter(r => r.porRevisar), tot = l.reduce((a, r) => a + r.porRevisar, 0);
+  $("xCard").hidden = !l.length;
+  $("xNota").textContent = l.length ? l.length + (l.length === 1 ? " trabajador pasó" : " trabajadores pasaron") + " el tope de " + j.tope + " h sin autorización (" + tot.toFixed(2) + " h en total). " + (j.cerrada ? "Si se trabajaron, reconócelas para que se paguen; si no proceden (por ejemplo, incluyen la comida), escribe por qué." : "La semana no ha terminado: podrás revisarlas cuando cierre.") : "";
+  $("xRev").innerHTML = l.map(r => `<div class="req"><div style="flex:1 1 240px"><b>${esc(r.codigo)} · ${esc(r.nombre)}</b><div class="note">Trabajó ${r.horas.toFixed(2)} h · autorizadas ${(r.he1 + r.he2).toFixed(2)} h · sin revisar ${r.porRevisar.toFixed(2)} h</div>${j.cerrada ? `<div class="row"><div style="flex:0 1 100px"><label>Horas</label><input type="number" step="0.01" min="0" max="${r.porRevisar}" value="${r.porRevisar}" data-xh="${esc(r.codigo)}"></div><div style="flex:1 1 160px"><label>Motivo</label><input data-xm="${esc(r.codigo)}"></div></div>` : ""}</div>${j.cerrada ? `<div class="row"><button class="ok" data-xc="${esc(r.codigo)}" data-si="1">Reconocer y pagar</button><button class="no" data-xc="${esc(r.codigo)}">No proceden</button></div>` : ""}</div>`).join("");
+}
+$("xRev").onclick = async ev => {
+  const b = ev.target.closest("button[data-xc]"); if (!b) return; b.disabled = true; const c = b.dataset.xc, dato = k => $("xRev").querySelector(`[${k}="${c}"]`).value;
+  try { const j = await api("revisarExtra", { pin: admin.pin, lunes: semanaJ.lunes, codigo: c, horas: Number(dato("data-xh")), motivo: dato("data-xm"), procede: !!b.dataset.si }); msg("xMsg", ""); pintarSemana(j); }
+  catch (e) { msg("xMsg", e.message, true); b.disabled = false; }
+};
+let csvOk = false;
+function pintarSemana(j) {
+    csvOk = false; pintarRevision(j); alertar("");
+    $("wDob").textContent = "HE1 = horas extra autorizadas hasta " + j.dobles + " por semana (dobles); HE2 = las que pasan de " + j.dobles + " (triples).";
+    $("wLun").value = j.lunes; $("wTit").textContent = "Semana del " + j.lunes;
+    $("wBody").innerHTML = j.filas.map(r => `<tr><td>${esc(r.codigo)}</td><td>${esc(r.nombre)}</td><td class="n" style="${r.horas > j.tope ? "color:var(--red);font-weight:700" : ""}">${r.horas.toFixed(1)}</td><td class="n">${r.he1 || ""}</td><td class="n">${r.he2 || ""}</td><td class="n" style="${r.porRevisar ? "color:#7a5600;font-weight:700" : ""}">${r.porRevisar ? r.porRevisar.toFixed(2) : ""}</td><td class="n">${r.sobre8 ? r.sobre8.toFixed(2) + " (" + r.dias8 + " d)" : ""}</td><td class="n">${r.faltas || ""}</td><td class="n">${r.ret || ""}</td><td class="n">${r.fuera || ""}</td><td class="n">${r.vacaciones || ""}</td><td class="n">${r.incapacidades || ""}</td><td class="n">${r.festivosTrab || ""}</td><td class="n">${r.domingos || ""}</td><td>${r.confirmo ? "Sí" : "—"}</td></tr>`).join("");
+    csv = j.csv; semanaJ = j;
+}
+function csvListo() {
+  if (csvOk || !semanaJ) return true;
+  const x = semanaJ.filas.filter(r => r.porRevisar).length, inc = semanaJ.filas.filter(r => r.incompletos).length, av = [];
+  if (!semanaJ.cerrada) av.push("la semana no ha terminado");
+  if (x) av.push(x + " con horas extra sin revisar");
+  if (inc) av.push(inc + " con checadas incompletas");
+  if (!av.length) return true;
+  csvOk = true; alertar("Atención: " + av.join("; ") + ". Si aun así lo quieres, vuelve a presionar.");
+  return false;
 }
 $("wLun").onchange = semana;
 $("vAdmin").addEventListener("click", async ev => {
@@ -295,8 +349,8 @@ $("vAdmin").addEventListener("click", async ev => {
   try { const j = r.dataset.rev ? await api("revisar", { pin: admin.pin, id: r.dataset.rev }) : await api("liberar", { pin: admin.pin, codigo: r.dataset.lib }); panel(j); }
   catch (e) { alertar(e.message); r.disabled = false; }
 });
-$("bCsv").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" })); a.download = "incidencias_" + $("wLun").value + ".csv"; a.click(); };
-$("bCopy").onclick = async () => { try { await navigator.clipboard.writeText(csv); alertar("Copiado."); } catch (e) { alertar("No se pudo copiar."); } };
+$("bCsv").onclick = () => { if (!csvListo()) return; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" })); a.download = "incidencias_" + $("wLun").value + ".csv"; a.click(); };
+$("bCopy").onclick = async () => { if (!csvListo()) return; try { await navigator.clipboard.writeText(csv); alertar("Copiado."); } catch (e) { alertar("No se pudo copiar."); } };
 
 /* reporte de asistencia (v5) */
 let emps = [], rep = null;
@@ -347,21 +401,21 @@ $("rGen").onclick = async () => {
 function pintarReporte() {
   $("rTit").textContent = "Asistencia del " + fd(rep.desde) + " al " + fd(rep.hasta);
   $("rSub").textContent = "Fletes Faz · " + rep.empleados.length + " empleados · generado " + rep.generado + " por " + admin.nombre + " · tolerancia " + rep.tolerancia + " min";
-  $("rRes").innerHTML = rep.empleados.map(e => { const t = e.tot; return `<tr><td>${esc(e.codigo)}</td><td>${esc(e.nombre)}${e.activo ? "" : " (baja)"}</td><td>${esc(e.depto)}</td><td class="n">${t.trabajados}</td><td class="n">${h1(t.horas)}</td><td class="n">${t.ret || ""}</td><td class="n" style="${t.faltas ? "color:var(--red);font-weight:700" : ""}">${t.faltas || ""}</td><td class="n">${t.permisos || ""}</td><td class="n">${t.vacaciones || ""}</td><td class="n">${t.incompletos || ""}</td><td class="n">${t.fuera || ""}</td><td class="n">${t.domingos || ""}</td><td class="n" style="${t.descansoTrab ? "color:#7a5600;font-weight:700" : ""}">${t.descansoTrab || ""}</td><td class="n">${t.he || ""}</td></tr>`; }).join("");
+  $("rRes").innerHTML = rep.empleados.map(e => { const t = e.tot; return `<tr><td>${esc(e.codigo)}</td><td>${esc(e.nombre)}${e.activo ? "" : " (baja)"}</td><td>${esc(e.depto)}</td><td class="n">${t.trabajados}</td><td class="n">${h1(t.horas)}</td><td class="n">${t.sobre8 ? t.sobre8.toFixed(2) : ""}</td><td class="n">${t.ret || ""}</td><td class="n" style="${t.faltas ? "color:var(--red);font-weight:700" : ""}">${t.faltas || ""}</td><td class="n">${t.permisos || ""}</td><td class="n">${t.vacaciones || ""}</td><td class="n">${t.incapacidades || ""}</td><td class="n">${t.incompletos || ""}</td><td class="n">${t.fuera || ""}</td><td class="n">${t.domingos || ""}</td><td class="n">${t.festivosTrab || ""}</td><td class="n" style="${t.descansoTrab ? "color:#7a5600;font-weight:700" : ""}">${t.descansoTrab || ""}</td><td class="n">${t.he || ""}</td></tr>`; }).join("");
   $("rDet").innerHTML = rep.empleados.map(e => `<details class="emp"><summary>${esc(e.codigo)} · ${esc(e.nombre)} <span class="note">(entrada ${esc(e.horaEntrada)} · descanso ${esc(e.descanso)})</span></summary>
-    <div class="scroll"><table><thead><tr><th>Fecha</th><th>Día</th><th>Entrada</th><th>Salida</th><th class="n">Horas</th><th>Estado</th><th>Zona</th><th class="n">HE aut.</th></tr></thead><tbody>
-    ${e.dias.map(d => `<tr><td>${fd(d.dia)}</td><td>${esc(d.dow)}</td><td>${esc(d.entrada)}</td><td>${esc(d.salida)}</td><td class="n">${d.horas ? h1(d.horas) : ""}</td><td><span class="tag ${d.estado === "Falta" || d.estado === "Sin salida" ? "r" : d.estado.indexOf("Vacaciones") === 0 ? "v" : d.estado === "Retardo" || d.fuera || d.descansoTrab ? "p" : ""}">${esc(d.estado)}${d.fuera ? " · fuera" : ""}${d.domingo ? " · domingo" : ""}${d.descansoTrab && d.estado.indexOf("sin descanso") < 0 ? " · en su descanso" : ""}</span></td><td>${esc(d.zonas)}</td><td class="n">${d.he || ""}</td></tr>`).join("")}
+    <div class="scroll"><table><thead><tr><th>Fecha</th><th>Día</th><th>Entrada</th><th>Salida</th><th>Comida</th><th class="n">Horas</th><th>Estado</th><th>Zona</th><th class="n">HE aut.</th></tr></thead><tbody>
+    ${e.dias.map(d => `<tr><td>${fd(d.dia)}</td><td>${esc(d.dow)}</td><td>${esc(d.entrada)}</td><td>${esc(d.salida)}</td><td>${d.comidaChecada ? d.comidaChecada + " min checada" : d.comida ? "−" + d.comida + " min" : ""}</td><td class="n">${d.horas ? h1(d.horas) : ""}</td><td><span class="tag ${d.estado === "Falta" || d.incompleto ? "r" : /^(Vacaciones|Incapacidad|Festivo)/.test(d.estado) ? "v" : d.estado === "Retardo" || d.fuera || d.descansoTrab || d.sobre8 ? "p" : ""}">${esc(d.estado)}${d.fuera ? " · fuera" : ""}${d.domingo ? " · domingo" : ""}${d.festivoTrab ? " · festivo" : ""}${d.sobre8 ? " · " + d.sobre8.toFixed(2) + " h arriba de 8" : ""}${d.corregido ? " · corregido" : ""}${d.descansoTrab && d.estado.indexOf("sin descanso") < 0 ? " · en su descanso" : ""}</span></td><td>${esc(d.zonas)}</td><td class="n">${d.he || ""}</td></tr>`).join("")}
     </tbody></table></div></details>`).join("");
   $("rOut").hidden = false;
 }
 const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
 const bajar = (nombre, filas) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + filas.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv" })); a.download = nombre; a.click(); };
 $("rCsvR").onclick = () => bajar("asistencia_resumen_" + rep.desde + "_" + rep.hasta + ".csv",
-  [["Codigo","Nombre","Depto","Descanso","Dias trabajados","Horas","Retardos","Faltas","Permisos","Vacaciones","Sin salida","Checadas fuera","Checadas en ruta","Domingos trabajados","Descansos trabajados","HE autorizadas"]]
-  .concat(rep.empleados.map(e => [e.codigo, e.nombre, e.depto, e.descanso, e.tot.trabajados, h1(e.tot.horas), e.tot.ret, e.tot.faltas, e.tot.permisos, e.tot.vacaciones, e.tot.incompletos, e.tot.fuera, e.tot.ruta, e.tot.domingos, e.tot.descansoTrab, e.tot.he])));
+  [["Codigo","Nombre","Depto","Descanso","Dias trabajados","Horas","Horas arriba de 8 por dia","Retardos","Faltas","Permisos","Vacaciones","Incapacidades","Checadas incompletas","Checadas fuera","Checadas en ruta","Domingos trabajados","Festivos trabajados","Descansos trabajados","HE autorizadas"]]
+  .concat(rep.empleados.map(e => [e.codigo, e.nombre, e.depto, e.descanso, e.tot.trabajados, h1(e.tot.horas), e.tot.sobre8, e.tot.ret, e.tot.faltas, e.tot.permisos, e.tot.vacaciones, e.tot.incapacidades, e.tot.incompletos, e.tot.fuera, e.tot.ruta, e.tot.domingos, e.tot.festivosTrab, e.tot.descansoTrab, e.tot.he])));
 $("rCsvD").onclick = () => bajar("asistencia_detalle_" + rep.desde + "_" + rep.hasta + ".csv",
-  [["Codigo","Nombre","Fecha","Dia","Entrada","Salida","Horas","Estado","Zonas","Checadas fuera","Domingo trabajado","Descanso trabajado","HE autorizadas"]]
-  .concat(...rep.empleados.map(e => e.dias.map(d => [e.codigo, e.nombre, fd(d.dia), d.dow, d.entrada, d.salida, d.horas ? h1(d.horas) : "", d.estado, d.zonas, d.fuera, d.domingo ? "SI" : "", d.descansoTrab ? "SI" : "", d.he]))));
+  [["Codigo","Nombre","Fecha","Dia","Entrada","Salida","Comida descontada (min)","Comida checada (min)","Horas","Horas arriba de 8","Estado","Zonas","Checadas fuera","Domingo trabajado","Festivo trabajado","Descanso trabajado","Corregido","HE autorizadas"]]
+  .concat(...rep.empleados.map(e => e.dias.map(d => [e.codigo, e.nombre, fd(d.dia), d.dow, d.entrada, d.salida, d.comida || "", d.comidaChecada || "", d.horas ? h1(d.horas) : "", d.sobre8 || "", d.estado, d.zonas, d.fuera, d.domingo ? "SI" : "", d.festivoTrab ? "SI" : "", d.descansoTrab ? "SI" : "", d.corregido ? "SI" : "", d.he]))));
 /* v12: Excel con logo, encabezado de registro electrónico y colores de Fletes Faz */
 const EXCEL_URL = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 function cargarExcel() {
@@ -372,7 +426,7 @@ const FF = { verde: "FF12692E", oscuro: "FF0B4D22", claro: "FFE8F3EC", rojo: "FF
 const DIAS_L = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const fLarga = k => DIAS_L[new Date(k + "T12:00:00").getDay()] + " " + k.slice(8, 10) + "/" + k.slice(5, 7) + "/" + k.slice(0, 4);
 const masDias = (k, n) => { const d = new Date(k + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-const COLOR_ESTADO = [[/^Falta/, "FFFDE3E4", "FFA1141B"], [/^(Retardo|Sin salida)/, "FFFFF1C9", "FF7A5600"], [/^Vacaciones/, "FFE3EEFC", "FF0C3D7A"], [/^(Descanso|Sin registro|Sin checar)/, "FFF1F1F1", "FF5A6B61"]];
+const COLOR_ESTADO = [[/^Falta/, "FFFDE3E4", "FFA1141B"], [/^(Retardo|Sin salida|Sin entrada)/, "FFFFF1C9", "FF7A5600"], [/^(Vacaciones|Incapacidad|Festivo)/, "FFE3EEFC", "FF0C3D7A"], [/^(Descanso|Sin registro|Sin checar)/, "FFF1F1F1", "FF5A6B61"]];
 /* m = { hoja, subtitulo, periodo, generado, cols:[{h, w, t:'txt'|'num'|'dec'|'estado'}], filas, totales, grupo (índice de columna para alternar color), firmas } */
 function hojaFletes(wb, logoId, m) {
   const ws = wb.addWorksheet(m.hoja, { views: [{ state: "frozen", ySplit: 7, showGridLines: false }] });
@@ -419,7 +473,7 @@ function hojaFletes(wb, logoId, m) {
   }
   r++;
   const nota = ws.getCell("A" + r); ws.mergeCells("A" + r + ":" + ult + r);
-  nota.value = "Documento generado por el Checador Fletes Faz (registro electrónico de jornada). Cada checada guarda fecha, hora y ubicación del celular del trabajador." + (m.extra ? " " + m.extra : "");
+  nota.value = "Documento generado por el Checador Fletes Faz (registro electrónico de jornada). Cada checada guarda fecha, hora y ubicación del celular del trabajador. Las horas ya descuentan la comida; la entrada y la salida son las registradas." + (m.extra ? " " + m.extra : "");
   nota.font = { name: "Calibri", size: 8, italic: true, color: { argb: FF.gris } }; nota.alignment = { wrapText: true, vertical: "top" }; ws.getRow(r).height = 24;
   if (m.firmas) {
     r += 3; const mitad = Math.max(3, Math.floor(n / 2));
@@ -449,18 +503,18 @@ const tx = (h, w) => ({ h, w, t: "txt" }), nu = (h, w) => ({ h, w: w || 10, t: "
 function excelReporte(rep, quien) {
   const per = "Periodo: del " + fLarga(rep.desde) + " al " + fLarga(rep.hasta), gen = "Generado " + rep.generado + " por " + quien + " · " + rep.empleados.length + " empleados · tolerancia de entrada " + rep.tolerancia + " min";
   return [{ hoja: "Resumen", subtitulo: "Reporte de asistencia · resumen por empleado", periodo: per, generado: gen, totales: true, firmas: true,
-    cols: [tx("Código", 9), tx("Nombre", 32), tx("Depto", 14), tx("Descanso", 10), nu("Días trabajados"), de("Horas"), nu("Retardos"), nu("Faltas"), nu("Permisos"), nu("Vacaciones"), nu("Sin salida"), nu("Checadas fuera"), nu("Checadas en ruta"), nu("Domingos trabajados"), nu("Descansos trabajados"), nu("HE autorizadas", 12)],
-    filas: rep.empleados.map(e => [e.codigo, e.nombre + (e.activo === false ? " (baja)" : ""), e.depto, e.descanso, e.tot.trabajados, num1(e.tot.horas), e.tot.ret, e.tot.faltas, e.tot.permisos, e.tot.vacaciones, e.tot.incompletos, e.tot.fuera, e.tot.ruta, e.tot.domingos, e.tot.descansoTrab, e.tot.he]) },
+    cols: [tx("Código", 9), tx("Nombre", 32), tx("Depto", 14), tx("Descanso", 10), nu("Días trabajados"), de("Horas"), de("Horas arriba de 8 por día", 11), nu("Retardos"), nu("Faltas"), nu("Permisos"), nu("Vacaciones"), nu("Incapacidades", 12), nu("Checadas incompletas", 11), nu("Checadas fuera"), nu("Checadas en ruta"), nu("Domingos trabajados"), nu("Festivos trabajados"), nu("Descansos trabajados"), nu("HE autorizadas", 12)],
+    filas: rep.empleados.map(e => [e.codigo, e.nombre + (e.activo === false ? " (baja)" : ""), e.depto, e.descanso, e.tot.trabajados, num1(e.tot.horas), e.tot.sobre8, e.tot.ret, e.tot.faltas, e.tot.permisos, e.tot.vacaciones, e.tot.incapacidades, e.tot.incompletos, e.tot.fuera, e.tot.ruta, e.tot.domingos, e.tot.festivosTrab, e.tot.descansoTrab, e.tot.he]) },
   { hoja: "Detalle por día", subtitulo: "Reporte de asistencia · detalle día por día", periodo: per, generado: gen, grupo: 0,
-    cols: [tx("Código", 9), tx("Nombre", 30), tx("Fecha", 11), tx("Día", 6), tx("Entrada", 9), tx("Salida", 9), de("Horas", 8), { h: "Estado", w: 26, t: "estado" }, tx("Zonas", 22), nu("Checadas fuera", 9), tx("Domingo trabajado", 10), tx("Descanso trabajado", 10), nu("HE autorizadas", 12)],
-    filas: [].concat(...rep.empleados.map(e => e.dias.map(d => [e.codigo, e.nombre, fd(d.dia), d.dow, d.entrada, d.salida, d.horas ? num1(d.horas) : "", d.estado, d.zonas, d.fuera || "", d.domingo ? "SÍ" : "", d.descansoTrab ? "SÍ" : "", d.he || ""]))) }];
+    cols: [tx("Código", 9), tx("Nombre", 30), tx("Fecha", 11), tx("Día", 6), tx("Entrada", 9), tx("Salida", 11), nu("Comida descontada (min)", 11), nu("Comida checada (min)", 10), de("Horas", 8), de("Horas arriba de 8", 9), { h: "Estado", w: 26, t: "estado" }, tx("Zonas", 22), nu("Checadas fuera", 9), tx("Domingo trabajado", 10), tx("Festivo trabajado", 10), tx("Descanso trabajado", 10), tx("Corregido", 10), nu("HE autorizadas", 12)],
+    filas: [].concat(...rep.empleados.map(e => e.dias.map(d => [e.codigo, e.nombre, fd(d.dia), d.dow, d.entrada, d.salida, d.comida || "", d.comidaChecada || "", d.horas ? num1(d.horas) : "", d.sobre8 || "", d.estado, d.zonas, d.fuera || "", d.domingo ? "SÍ" : "", d.festivoTrab ? "SÍ" : "", d.descansoTrab ? "SÍ" : "", d.corregido ? "SÍ" : "", d.he || ""]))) }];
 }
 function excelSemana(s, quien) {
   return [{ hoja: "Semana " + fd(s.lunes).replace(/\//g, "-"), subtitulo: "Resumen semanal para nómina", totales: true, firmas: true,
     periodo: "Semana de nómina: del " + fLarga(s.lunes) + " al " + fLarga(masDias(s.lunes, 6)),
     generado: "Generado " + new Date().toLocaleString("es-MX") + (quien ? " por " + quien : "") + " · tope semanal " + (s.tope || 46) + " h · HE1 = dobles, HE2 = triples",
-    cols: [tx("Código", 9), tx("Nombre", 32), tx("Depto", 14), de("Horas"), de("HE1 (dobles)"), de("HE2 (triples)"), nu("Faltas (FINJ)"), nu("Retardos"), nu("Fuera de geocerca", 11), nu("Vacaciones"), nu("Domingos trabajados"), tx("Confirmó", 10)],
-    filas: s.filas.map(r => [r.codigo, r.nombre, r.depto, num1(r.horas), r.he1, r.he2, r.faltas, r.ret, r.fuera, r.vacaciones || 0, r.domingos || 0, r.confirmo ? "Sí" : "No"]) }];
+    cols: [tx("Código", 9), tx("Nombre", 32), tx("Depto", 14), de("Horas"), de("HE1 (dobles)"), de("HE2 (triples)"), de("Extra por revisar", 11), de("Horas arriba de 8 por día", 11), nu("Faltas (FINJ)"), nu("Retardos"), nu("Fuera de geocerca", 11), nu("Vacaciones"), nu("Incapacidades", 12), nu("Festivos trabajados"), nu("Domingos trabajados"), tx("Confirmó", 10)],
+    filas: s.filas.map(r => [r.codigo, r.nombre, r.depto, num1(r.horas), r.he1, r.he2, r.porRevisar, r.sobre8, r.faltas, r.ret, r.fuera, r.vacaciones || 0, r.incapacidades || 0, r.festivosTrab || 0, r.domingos || 0, r.confirmo ? "Sí" : "No"]) }];
 }
 $("rXls").onclick = () => { if (rep) bajarExcel("asistencia_" + rep.desde + "_" + rep.hasta + ".xlsx", excelReporte(rep, admin ? admin.nombre : ""), "rMsg"); };
 $("bXlsW").onclick = () => { if (semanaJ) bajarExcel("semana_" + semanaJ.lunes + ".xlsx", excelSemana(semanaJ, admin ? admin.nombre : ""), "wMsg"); };
